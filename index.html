@@ -21,20 +21,7 @@ function sign(parent,str,x,y,z,color,w,h){
 let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,512,128);g.font='900 74px Arial';g.textAlign='center';g.fillStyle='white';g.fillText(str,256,91,490)
 let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));parent.add(a);a.position.set(x,y,z);return a}
-box(S,0,-.2,0,100,.4,100,0x202139)
-const blocks=[];const neon=['#ed366f','#1963be','#8837d6','#008c94','#e04a26']
-for(let i=0;i<4;i++){
-let p=new T.Group();S.add(p);p.rotation.y=i*Math.PI/2
-for(let j=-4;j<=4;j++){
-let x=j*8,H=14+Math.random()*32
-const pos=new V(x,0,-34).applyQuaternion(p.quaternion);blocks.push({x:pos.x,z:pos.z,w:i%2?5.4:4.4,d:i%2?4.4:5.4,h:H});box(p,x,H/2,-34,7.95,H,10,0x151934)
-for(let y=3;y<H;y+=2)for(let l=-2;l<=2;l++)box(p,x+l*1.45,y,-28.94,1.12,1.1,.08,Math.random()<.36?0x757ad7:0x303961,true)
-sign(p,['夜市','TOKYO','レコード','電気','SHIBUYA','渋谷駅','RAMEN','カフェ','24 H'][(j+4+i)%9],x,6+j%2*2,-28.8,neon[(i+j+5)%5],7.7,3)
-box(p,x,1.7,-28.8,7.5,3,.1,0x366993,true)}
-for(let j=0;j<14;j++)box(p,0,.005,-9-j*.92,10,.01,.47,0x79829e)
-box(p,0,.01,-23,46,.02,.11,0x59edff,true)
-}
-for(let j=-10;j<=10;j++){let a=box(S,j*.73,.02,j*.73,5,.01,.48,0x949cb5);a.rotation.y=Math.PI/4}
+const blocks=[];</script><script src="shibuya.js"></script><script>
 const kits=[
 ['Orbit','#54efff','Twin Arc|Flash Jab|Gravity Well|Repulse|Nova Spear|Solar Flare|Dead Star|Night Vault','kjpr|brpv'],
 ['Ember','#ff704b','Cinder Flurry|Hammer Drop|Rift Flash|Cyclone Kick|Split Edge|Horizon Cleave|Wildfire|Ash Shrine','jcxo|lwft'],
@@ -318,6 +305,7 @@ Array.from($('moves').children).forEach((b,i)=>{let t=time>=gamble&&!$('fast').c
 extraUI();R.render(S,C);requestAnimationFrame(frame)}
 </script><script src="expansion.js"></script><script>reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
 
 
 

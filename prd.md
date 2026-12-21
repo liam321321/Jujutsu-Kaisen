@@ -37,3 +37,4 @@ let players heal
 make it so with arrow keys you can roam around just like with the mouse
 add a button so you can hide the audio, admin panel, and controls
 Make the game look like the actual shibuya Japan
+with Mahito's 2nd ultamite when you use the secod move make it so you grab your enemy then do the jumps then downslam
