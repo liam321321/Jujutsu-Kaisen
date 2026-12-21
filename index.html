@@ -1,10 +1,10 @@
 ﻿<!doctype html><html lang="en"><meta charset="utf-8"><title>Crossing Rush • Shibuya</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101127;color:white;font:14px Arial;overflow:hidden}canvas{display:block}header,footer,aside,#help{position:absolute}header{top:25px;left:3%;width:300px}strong{font:italic 900 32px Arial;letter-spacing:-2px}small,label{display:block;margin:8px 0}small{color:#8ff;letter-spacing:2px;font-weight:bold}button,select,aside,header,#help{background:#101126eb;color:white;border:1px solid #ffffff36;border-radius:9px;padding:12px;font-weight:bold}button,select,label{cursor:pointer}button:hover,select:hover{border-color:cyan}aside{right:3%;top:25px;width:216px}aside button,select{width:100%;margin:3px 0}footer{bottom:24px;width:100%;text-align:center;pointer-events:none}footer button{pointer-events:auto;min-width:15%;margin:2px}#power{display:block;width:38%;margin:10px auto}b{color:#76faff;margin-right:10px}#help{right:3%;bottom:145px;font-size:12px;line-height:1.7}#life{height:8px;background:#ff547c;margin-top:8px}#msg{text-shadow:0 2px 4px black;font-weight:bold}summary{cursor:pointer}#moves button{background:linear-gradient(95deg,#232441,#111328);height:56px}#moves .cd{color:#ffaac4}body{user-select:none}
+*{box-sizing:border-box}body{margin:0;background:#101127;color:white;font:14px Arial;overflow:hidden}canvas{display:block}header,footer,aside,#help{position:absolute}header{top:25px;left:3%;width:300px}strong{font:italic 900 32px Arial;letter-spacing:-2px}small,label{display:block;margin:8px 0}small{color:#8ff;letter-spacing:2px;font-weight:bold}button,select,aside,header,#help{background:#101126eb;color:white;border:1px solid #ffffff36;border-radius:9px;padding:12px;font-weight:bold}button,select,label{cursor:pointer}button:hover,select:hover{border-color:cyan}aside{max-height:55vh;overflow:auto;right:3%;top:25px;width:216px}aside button,select{width:100%;margin:3px 0}footer{bottom:24px;width:100%;text-align:center;pointer-events:none}footer button{pointer-events:auto;min-width:15%;margin:2px}#power{display:block;width:38%;margin:10px auto}b{color:#76faff;margin-right:10px}#help{right:3%;bottom:145px;font-size:12px;line-height:1.7}#life{height:8px;background:#ff547c;margin-top:8px}#msg{text-shadow:0 2px 4px black;font-weight:bold}summary{cursor:pointer}#moves button{background:linear-gradient(95deg,#232441,#111328);height:56px}#moves .cd{color:#ffaac4}body{user-select:none}
 </style>
 <header><small>東京　 /　 SHIBUYA　 01</small><strong>CROSSING RUSH</strong><select id="roster" aria-label="Fighter"></select><span id="hp"></span><div id="life"></div></header>
 <aside><details open><summary>TRAINING ADMIN</summary><div id="bots"></div><button id="clear">Clear dummies</button><label><input type="checkbox" id="fast"> No cooldowns</label><label><input type="checkbox" id="free"> No stun</label><label><input type="checkbox" id="inf"> Infinite awakening</label></details></aside>
-<div id="help">WASD　Move　 /　Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　<span id="rear">Rear lock</span>　 /　Q　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
+<div id="help"><button id="shape" onclick="changeShape()" hidden>[E] Balanced</button><br>Space + move　Climb<br>WASD　Move　 /　Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　<span id="rear">Rear lock</span>　 /　Q　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
 <footer><div id="msg"></div><button id="power"></button><div id="moves"></div></footer>
 <script src="audio.js"></script><script src="three.min.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,170),R=new T.WebGLRenderer({antialias:true})
@@ -22,12 +22,12 @@ let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getConte
 let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));parent.add(a);a.position.set(x,y,z);return a}
 box(S,0,-.2,0,100,.4,100,0x202139)
-const neon=['#ed366f','#1963be','#8837d6','#008c94','#e04a26']
+const blocks=[];const neon=['#ed366f','#1963be','#8837d6','#008c94','#e04a26']
 for(let i=0;i<4;i++){
 let p=new T.Group();S.add(p);p.rotation.y=i*Math.PI/2
 for(let j=-4;j<=4;j++){
 let x=j*8,H=14+Math.random()*32
-box(p,x,H/2,-34,7.95,H,10,0x151934)
+const pos=new V(x,0,-34).applyQuaternion(p.quaternion);blocks.push({x:pos.x,z:pos.z,w:i%2?5.4:4.4,d:i%2?4.4:5.4,h:H});box(p,x,H/2,-34,7.95,H,10,0x151934)
 for(let y=3;y<H;y+=2)for(let l=-2;l<=2;l++)box(p,x+l*1.45,y,-28.94,1.12,1.1,.08,Math.random()<.36?0x757ad7:0x303961,true)
 sign(p,['夜市','TOKYO','レコード','電気','SHIBUYA','渋谷駅','RAMEN','カフェ','24 H'][(j+4+i)%9],x,6+j%2*2,-28.8,neon[(i+j+5)%5],7.7,3)
 box(p,x,1.7,-28.8,7.5,3,.1,0x366993,true)}
@@ -57,15 +57,15 @@ let hero=fighter(kits[0][1]);hero.position.z=5
 const forward=()=>new V(-Math.sin(yaw),0,-Math.cos(yaw))
 function spawn(mode){let a=fighter('#ff547c',mode);a.position.copy(hero.position).addScaledVector(forward(),6);a.position.x+=(enemies.length%5-2)*1.8;enemies.push(a)}
 function remove(a){S.remove(a);if(a.tag){a.tag.material.map.dispose();a.tag.material.dispose();a.tag.geometry.dispose()}}
-for(let m of ['Idle','Attack','Block','Dodge','Counter']){let b=document.createElement('button');b.textContent='+  '+m;b.onclick=()=>spawn(m);$('bots').append(b)}
+for(let m of ['Idle','Attack','Block','Dodge','Counter','Immortal']){let b=document.createElement('button');b.textContent='+  '+m;b.onclick=()=>spawn(m);$('bots').append(b)}
 $('clear').onclick=()=>{enemies.forEach(remove);enemies=[]}
 kits.forEach(([name],i)=>$('roster').add(new Option(name,i)))
-function reset(){step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false}
+function reset(){step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false;equip()}
 $('roster').onchange=reset
 function say(s){$('msg').textContent=s;notice=time+1.5}
-function awaken(){if(stage>=(id===2?2:1))return;if(meter<100&&!$('inf').checked)return say('Land hits to charge awakening')
+function awaken(){if(stage>=(id===3?2:1))return;if(meter<100&&!$('inf').checked)return say('Land hits to charge awakening')
 effect('awaken');stage++;duration=25;meter=0;cd=[];burst(hero,6);say('Awakening '+stage)}
-$('power').onclick=awaken
+$('power').onclick=superKey
 const sky=new T.Mesh(new T.SphereGeometry(13,48,32),new T.MeshBasicMaterial({side:T.BackSide,color:0x10072c,fog:false}));S.add(sky);sky.visible=false
 let stars=[]
 for(let i=0;i<4500;i++){let t=Math.random()*6.28,y=Math.random()*2-1,r=Math.sqrt(1-y*y);stars.push(r*Math.cos(t)*12.8,y*12.8,r*Math.sin(t)*12.8)}
@@ -73,7 +73,7 @@ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAt
 const ring=new T.TorusGeometry(1,.035,6,48)
 function burst(a,size,col=kits[id][1]){let b=new T.Mesh(ring,new T.MeshBasicMaterial({color:col,transparent:true}));b.position.copy(a.position);b.position.y=.65;b.rotation.x=1.57;S.add(b);fx.push({b,size,start:time})}
 function hurt(a,n,d,power,stun){effect('hit');
-flash(a.position.clone().add(new V(0,1.4,0)),0xffcc77,new V(.54,.54,.54),.18);a.hp=Math.max(0,a.hp-n);a.vel.copy(d).multiplyScalar(power);a.stun=time+stun;burst(a,1.4,'#ff6677')
+flash(a.position.clone().add(new V(0,1.4,0)),0xffcc77,new V(.54,.54,.54),.18);a.hp=a.mode==='Immortal'?100:Math.max(0,a.hp-n);a.vel.copy(d).multiplyScalar(power);a.stun=time+stun;burst(a,1.4,'#ff6677')
 if(a!==hero)meter=Math.min(100,meter+n*1.6)}
 function nearest(){return enemies.slice().sort((a,b)=>hero.position.distanceToSquared(a.position)-hero.position.distanceToSquared(b.position))[0]}
 const impacts=[], trails=[]
@@ -223,14 +223,14 @@ function pose(a,u){
   a.rotation.z=(a.chain===1?1:-1)*s*(.1+id*.045)
 }
 function skill(i){
-if(time<lock||hero.stun>time&&!$('free').checked||i>=0&&cd[i]>time&&!$('fast').checked)return
-let k=i<0?'a':kits[id][3].split('|')[stage][i],target=nearest(),dir=forward()
+if(time<lock||hero.stun>time&&!$('free').checked||i>=0&&cd[i]>time&&time>=gamble&&!$('fast').checked)return
+if(id>=2&&i>=0)return extraSkill(i);let k=i<0?'a':kits[id][3].split('|')[stage][i],target=nearest(),dir=forward()
 if(i<0){const facing=hero.heading??hero.rotation.y;dir.set(Math.sin(facing),0,Math.cos(facing));if(time>chainUntil)step=0;hero.chain=step;step=(step+1)%4;chainUntil=time+.95;say(["Right hook","Left hook","Uppercut","Downslam"][hero.chain])}else if(!rear&&target&&hero.position.distanceTo(target.position)<18)dir.subVectors(target.position,hero.position).normalize()
 hero.rotation.y=Math.atan2(dir.x,dir.z);hero.span=k==='k'||k==='j'?.46:.36;hero.swing=time+hero.span;hero.move=k;lock=time+(i<0?.33:.46)
 effect(k,hero.chain);hero.heading=hero.rotation.y;if(i>=0){step=0;chainUntil=0}if(i>=0)cd[i]=time+[3,5,7,9][i]
-let range={c:4,x:4,o:5,l:11,w:19,f:14,t:12,a:3,k:4,j:4,p:15,r:10,b:18,v:12,s:7,h:5,d:9}[k]
+let range={c:4,x:4,o:5,l:11,w:19,f:14,t:12,a:id===3&&form===1?5:3,k:4,j:4,p:15,r:10,b:18,v:12,s:7,h:5,d:9}[k]
 if(k==='d')hero.position.addScaledVector(dir,Math.min(7,target?Math.max(0,target.position.distanceTo(hero.position)-2):7))
-if(k==='v'){domain=time+10;center.copy(hero.position);sky.position.copy(center);sky.visible=true}
+if(k==='v'){openRoom('Night Vault')}
 if(id===1&&i>=0)emberEffect(k,dir,range);else castEffect(k,dir,range)
 for(let a of enemies){
 let d=a.position.clone().sub(hero.position);d.y=0;let dist=d.length();d.normalize()
@@ -241,7 +241,7 @@ if(a.mode==='Counter'&&dist<4&&a.next<=time){hurt(hero,9,d.negate(),16,.55);a.ne
 if(a.mode==='Block'&&!stage&&k!=='p'){say('Guarded • pull or awaken');continue}}
 if(i<0){
   const h=hero.chain
-  hurt(a,[5,5,7,11][h],dir,h===3?21:0,h===3?.8:.4)
+  hurt(a,[5,5,7,11][h]+(id===3&&form===2?2:0),dir,h===3?21:0,h===3?.8:.4)
   if(h===2)a.air=time+.76
   if(h===3){a.air=0;a.position.y=0;burst(a,3)}
   continue
@@ -255,7 +255,7 @@ for(let i=0;i<4;i++){let b=document.createElement('button');b.onclick=()=>skill(
 onkeydown=e=>{if(e.target.tagName==='SELECT'&&e.key.startsWith('Arrow'))return
 keys[e.code]=true;if(e.repeat)return
 if(/^Digit[1-4]$/.test(e.code))skill(+e.key-1)
-if(e.code==='KeyG')awaken()
+if(e.code==='KeyG')superKey();if(e.code==='KeyE'&&id===3)changeShape();if(e.code==='Space')e.preventDefault()
 if(e.code==='KeyR')reset()
 if(e.code.startsWith('Shift'))toggleRear();if(e.code==='KeyQ'&&dash<=time&&(hero.stun<=time||$('free').checked)){hero.vel.copy(forward()).multiplyScalar(32);dash=time+1}}
 onkeyup=e=>keys[e.code]=false;onblur=()=>keys={}
@@ -268,9 +268,9 @@ function frame(){
 let dt=Math.min(.05,clock.getDelta());time+=dt
 shrine.visible=time<templeUntil;animateCombat();if(time>notice)$('msg').textContent=''
 if(stage&&!$('inf').checked&&(duration-=dt)<=0){stage=meter=0;cd=[]}
-if(time>=domain)sky.visible=false;else if(time>notice)document.getElementById("msg").textContent='NIGHT VAULT  •  '+Math.ceil(domain-time)+'s'
+if(time>=domain)sky.visible=false;else if(time>notice)document.getElementById("msg").textContent=room+'  •  '+Math.ceil(domain-time)+'s'
 let f=forward(),move=f.clone().multiplyScalar((keys.KeyW||0)-(keys.KeyS||0)).addScaledVector(new V(-f.z,0,f.x),(keys.KeyD||0)-(keys.KeyA||0)).normalize()
-if(move.length()&&($('free').checked||hero.stun<=time)){hero.position.addScaledVector(move,dt*(stage?10:7));if(!rear&&lock<time)hero.rotation.y=Math.atan2(move.x,move.z)}
+if(move.length()&&($('free').checked||hero.stun<=time)){hero.position.addScaledVector(move,dt*(time<spin?18:id===3&&form===3?13:stage?10:7));if(!rear&&lock<time)hero.rotation.y=Math.atan2(move.x,move.z)}
 for(let a of [hero,...enemies]){
 let player=a===hero,walk=player&&move.length(),guard=player?keys.KeyF:a.mode==='Block'
 if(!player){
@@ -278,11 +278,11 @@ if(!a.hp){remove(a);enemies=enemies.filter(x=>x!==a);continue}
 let dir=hero.position.clone().sub(a.position),dist=dir.length();dir.normalize();a.rotation.y=Math.atan2(dir.x,dir.z)
 if(a.mode==='Attack'&&a.stun<time){
 if(dist>2){walk=true;a.position.addScaledVector(dir,dt*3)}
-else if(time>a.next){a.swing=time+.36;a.next=time+1.3;if(!keys.KeyF)hurt(hero,8,dir,9,.3)}}
+else if(time>a.next){a.swing=time+.36;a.next=time+1.3;if(!counter(a)&&!keys.KeyF)hurt(hero,8,dir,9,.3)}}
 a.tag.quaternion.copy(a.quaternion).invert().multiply(C.quaternion);a.bar.rotation.y=a.tag.rotation.y;a.bar.scale.x=a.hp*.02}
-a.position.addScaledVector(a.vel,(1-Math.exp(-6*dt))/6);a.vel.multiplyScalar(Math.exp(-6*dt));a.position.clampScalar(-22,22)
+a.position.addScaledVector(a.vel,(1-Math.exp(-6*dt))/6);a.vel.multiplyScalar(Math.exp(-6*dt));terrain(a,dt)
 if(sky.visible)a.position.sub(center).clampLength(0,10.7).add(center)
-if(!player)a.position.y=a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0;let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
+if(!player)a.position.y=(a.ground||0)+(a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0);let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
 a.parts.forEach((b,j)=>{let arm=j%2===0,n=j<2?1:-1
 b.rotation.set((walk?.55*Math.sin(time*11)*n*(arm?1:-1):0)+(arm&&guard?2:0),0,0)
 if(u){if(a.move==='k'&&!arm||a.move==='j'&&arm)b.rotation.x=-1.9*Math.max(0,Math.sin(u*Math.PI*(arm?4:2)*n))
@@ -293,18 +293,19 @@ if(player&&u)pose(a,u);else if(player&&a.heading!==undefined){a.rotation.y=a.hea
 }
 if(!hero.hp){reset();say('Respawned')}
 for(let x of [...fx]){let u=(time-x.start)*3;x.b.scale.setScalar(.1+x.size*u);x.b.material.opacity=1-u;if(u>=1){S.remove(x.b);x.b.material.dispose();fx.splice(fx.indexOf(x),1)}}
-if(rear){hero.rotation.y=yaw+Math.PI;if(hero.heading!==undefined)hero.heading=hero.rotation.y}let look=hero.position.clone();look.y=1.2
-C.position.copy(look).addScaledVector(f,-9);C.position.y=5.6
+if(rear){hero.rotation.y=yaw+Math.PI;if(hero.heading!==undefined)hero.heading=hero.rotation.y}updateExtra(dt);let look=hero.position.clone();look.y+=1.2
+C.position.copy(look).addScaledVector(f,-9);C.position.y=hero.position.y+5.6;if(time<cinema){C.position.copy(look).addScaledVector(new V(f.z,.35,-f.x),5);look.addScaledVector(f,.8)}
 if(sky.visible){C.position.sub(center).clampLength(0,12.3).add(center);look.addScaledVector(f,2)}
-C.lookAt(look);sky.rotation.y+=dt*.05
+C.lookAt(look);if(room!=='Casino')sky.rotation.y+=dt*.05
 $('hp').textContent=hero.hp+' / 100 HP';$('life').style.width=hero.hp+'%'
-let full=$('inf').checked,charge=full?100:meter,more=stage<(id===2?2:1)
+let full=$('inf').checked,charge=full?100:meter,more=stage<(id===3?2:1)
 $('power').textContent=(stage?'AWAKE '+stage+' • '+(full?'∞':Math.ceil(duration)+'s')+'  ':'')+(more?'[G] AWAKEN '+Math.floor(charge)+'%':'')
 $('power').style.background='linear-gradient(90deg,#6c3fc0 '+(more?charge:duration*4)+'%,#191b31 0)'
 Array.from($('moves').children).forEach((b,i)=>{let t=!$('fast').checked&&cd[i]>time?Math.ceil(cd[i]-time):0,html='<b>'+(i+1)+'</b>'+kits[id][2].split('|')[stage*4+i]+(t?' · '+t+'s':'');if(b.innerHTML!==html)b.innerHTML=html;b.className=t?'cd':''})
-R.render(S,C);requestAnimationFrame(frame)}
-reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
+extraUI();R.render(S,C);requestAnimationFrame(frame)}
+</script><script src="expansion.js"></script><script>reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
 
 
 
