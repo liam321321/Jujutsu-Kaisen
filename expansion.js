@@ -76,7 +76,7 @@ function changeShape(){
   form=(form+1)%4
   $('shape').textContent='[E] '+['Balanced','Long arms','Heavy fists','Runner'][form]
 }
-function superKey(){
+function superKey(){if(ramp)return;
   if(id===4){
     if(time<lock||(!fastMode()&&cd[4]>time))return
     guardUntil=time+2;finisher=true;cd[4]=time+15;say('Final counter • 2s');return
@@ -127,7 +127,7 @@ for(let i=0;i<12;i++){
   }
 }
 function openRoom(type){
-  room=type;domain=time+10;center.copy(hero.position);sky.position.copy(center);sky.visible=true
+  room=type;domain=time+10;for(const a of targets(12))a.captured=domain;center.copy(hero.position);sky.position.copy(center);sky.visible=true
   casino.visible=type==='Casino';sky.material.color.set(type==='Casino'?0x300f1d:type==='Violet'?0x6500ad:0x10072c)
   floor.material.color.set(type==='Casino'?0x094435:type==='Violet'?0x401170:0x10092a)
   sky.rotation.y=0
@@ -240,8 +240,8 @@ function terrain(a,dt){
   for(const b of blocks){
     if(Math.abs(p.x-b.x)>b.w||Math.abs(p.z-b.z)>b.d)continue
     if((a.ground||0)>=b.h-.01){height=Math.max(height,b.h);continue}
-    let climb=a===hero&&keys.Space
-    if(climb)height=Math.min(b.h,(a.ground||0)+dt*11)
+
+
     if(height<b.h){
       if(Math.abs(prev.x-b.x)>=b.w-.001&&Math.abs(prev.z-b.z)<b.d-.001)p.x=b.x+Math.sign(prev.x-b.x)*(b.w+.001)
       else p.z=b.z+(Math.sign(prev.z-b.z)||1)*(b.d+.001)
@@ -344,12 +344,12 @@ parts.forEach(([x,y,z,w,h,d,c],i)=>{
 S.add(city)
 function movementPose(a,walk,u){
   if(u)return
-  const climb=a===hero&&keys.Space&&walk&&a.position.y>0
-  const phase=time*(climb?9:12)
+  const climb=a===hero&&!!ramp
+  const phase=climb?ramp.progress*ramp.angle*5:time*12
   for(let j=0;j<4;j++){
     const limb=a.parts[j],arm=j%2===0,side=j<2?1:-1
     if(arm&&a===hero&&keys.KeyF)continue
-    if(climb)limb.rotation.x=(arm?-2.5:-.6)+Math.cos(phase)*side*(arm?.58:-.68)
+    if(climb)limb.rotation.x=(arm?-.4:-.3)+Math.cos(phase)*side*(arm?.58:-.68)
     else if(walk)limb.rotation.x=Math.sin(phase)*side*(arm?.73:-.91)-(arm?.24:0)
     else if(arm)limb.rotation.x=-.33+.07*Math.sin(time*3)
     limb.rotation.z=arm?side*(.13+.045*Math.sin(time*3)):0
@@ -416,4 +416,150 @@ function advanceBlitz(dt){
     burst(a,4,0xffd86e)
     effect('c');say('Downslam')
   }
+}
+
+// Interior geometry uses the same building centers and roof elevations as terrain.
+let ramp=null
+function nearbyRamp(){
+  if(grab||sky.visible||time<lock||time<spin)return
+  const p=hero.position
+  return blocks.find(b=>{
+    const dx=Math.abs(p.x-b.x)-b.w,dz=Math.abs(p.z-b.z)-b.d
+    return Math.max(dx,dz)<.65 && (Math.abs(p.y-b.h)<.1 ||
+      (p.y<.2&&Math.max(dx,dz)>-.2))
+  })
+}
+function enterRamp(b){
+  if(!b||ramp)return
+  const scene=new T.Scene()
+  scene.background=new T.Color(0x152037)
+  scene.add(new T.HemisphereLight(0xffffff,0xa4bde9,2))
+  const radius=Math.min(3,b.w-1.3,b.d-1.3)
+  const turns=Math.ceil(b.h/(radius*3))
+  const angle=turns*2*Math.PI
+  const segments=turns*96
+  const roof=hero.position.y>.5
+  const entry=hero.position.clone()
+  if(roof)entry.set(b.x,0,b.z+b.d+.1)
+  const top=new V(b.x+radius,b.h,b.z)
+  ramp={scene,b,radius,angle,entry,top,progress:roof?1:0,yaw,roof}
+  const room=new T.Mesh(new T.BoxGeometry((b.w-.5)*2,b.h+4,(b.d-.5)*2),
+    new T.MeshBasicMaterial({color:0x1e2c48,side:T.BackSide}))
+  room.position.set(b.x,b.h/2+1,b.z);scene.add(room)
+  const core=new T.Mesh(new T.CylinderGeometry(radius-.62,radius-.62,b.h+2,32),
+    new T.MeshStandardMaterial({color:0x344769}))
+  core.position.set(b.x,b.h/2,b.z);scene.add(core)
+  function strip(inner,outer,lift,color){
+    const coords=[],idx=[]
+    for(let i=0;i<=segments;i++){
+      const u=i/segments,t=u*angle
+      for(const r of [inner,outer])coords.push(b.x+r*Math.cos(t),b.h*u+lift,b.z+r*Math.sin(t))
+      const j=i*2
+      if(i)idx.push(j-2,j,j-1,j-1,j,j+1)
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+    g.setIndex(idx);g.computeVertexNormals()
+    scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide})))
+  }
+  strip(radius-.6,radius+.6,0,0x546580)
+  for(const offset of [-.54,.51]){
+    strip(radius+offset,radius+offset+.035,.008,0x70f7ff)
+    strip(radius+offset,radius+offset+.035,.28,0xffbd61)
+  }
+  for(let j=0;j<=segments;j+=6){
+    const u=j/segments,t=u*angle
+    for(const side of [-.52,.52]){
+      const r=radius+side
+      const post=new T.Mesh(cube,mats.rail??=new T.MeshBasicMaterial({color:0xc2d8ec}))
+      post.position.set(b.x+r*Math.cos(t),u*b.h+.14,b.z+r*Math.sin(t))
+      post.scale.set(.025,.28,.025);scene.add(post)
+    }
+  }
+  scene.add(hero);hero.vel.set(0,0,0)
+}
+function leaveRamp(roof){
+  if(!ramp)return
+  const {scene,top,entry}=ramp
+  S.add(hero)
+  hero.position.copy(roof?top:entry)
+  hero.ground=hero.position.y;hero.last=hero.position.clone()
+  hero.rotation.y=yaw+Math.PI
+  scene.traverse(o=>{
+    if(o.isMesh&&o.geometry!==cube){o.geometry.dispose();o.material.dispose()}
+  })
+  ramp=null
+  say(roof?'Rooftop • Space to descend':'Street level')
+}
+function rampFrame(dt){
+  const a=ramp,d=Number(!!keys.KeyW)-Number(!!keys.KeyS)
+  const length=Math.hypot(a.angle*a.radius,a.b.h)
+  a.progress=T.MathUtils.clamp(a.progress+d*dt*9/length,0,1)
+  const t=a.progress*a.angle
+  hero.position.set(a.b.x+a.radius*Math.cos(t),a.b.h*a.progress,a.b.z+a.radius*Math.sin(t))
+  const back=d<0||(!d&&a.roof)
+  hero.rotation.y=-t+(back?Math.PI:0)
+  movementPose(hero,d,false)
+  const dir=heading()
+  C.position.copy(hero.position).addScaledVector(dir,-.95);C.position.y+=back?.94:.43
+  C.lookAt(hero.position.clone().addScaledVector(dir,.26).add(new V(0,.17,0)))
+  $('msg').textContent='W ↑  /  S ↓   •   '+Math.round(a.progress*100)+'%   •   T to return'
+  R.render(a.scene,C)
+  if(d>0&&a.progress>=1||d<0&&a.progress<=0)leaveRamp(d>0)
+}
+function jumpTick(dt){
+  const h=hero
+  if(grab){h.jumpHeight=h.jumpSpeed=0;return}
+  h.jumpSpeed=(h.jumpSpeed||0)-14*dt
+  h.jumpHeight=Math.max(0,(h.jumpHeight||0)+dt*h.jumpSpeed)
+  if(!h.jumpHeight)h.jumpSpeed=0
+  h.position.y=(h.ground||0)+h.jumpHeight
+}
+function populate(){
+  const spots=[[0,-9],[16,0],[-17,0],[0,22]]
+  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
+    if((i||j)&&(i+j)%2===0)spots.push([48*i,48*j])
+  }
+  spots.forEach(([x,z],n)=>{
+    const kit=n%kits.length,color=kits[kit][1]
+    const a=fighter(color,'Curse')
+    for(const child of a.children)child.visible=child===a.tag||child===a.bar
+    a.blob=new T.Group();a.add(a.blob)
+    meshBall(a.blob,0,1,0,1.6,1.18,1.4,color)
+    for(let j=0;j<7;j++)meshBall(a.blob,Math.sin(j*.898),.48,Math.cos(j*.898),.71,.53,.71,color)
+    for(const x of [-.56,.56]){
+      meshBall(a.blob,x,1.4,1.07,.38,.47,.24,0x241133)
+      meshBall(a.blob,x,1.4,1.28,.13,.22,.1,0xfff6ec)
+    }
+    a.position.set(x,0,z);a.kit=kit;a.slot=0;a.next=1
+    enemies.push(a)
+  })
+}
+function curseTurn(a,dt,dist,dir){
+  a.blob.scale.y=1+.09*Math.sin(time*6+a.kit)
+  if(dist>15||a.stun>time||sky.visible&&a.captured!==domain){a.cast=null;return}
+  const kit=kits[a.kit],k=kit[3][a.slot],range=({p:10,r:8,f:9,d:7,s:5})[k]||3
+  dir.y=0;dir.normalize()
+  if(!a.cast){
+    if(dist>range*.8)a.position.addScaledVector(dir,dt*2.5)
+    if(dist<=range&&time>=a.next){
+      a.cast=time+.72
+      say('Curse • '+kit[2].split('|')[a.slot])
+      burst(a,range,kit[1])
+    }
+    return
+  }
+  a.blob.scale.y=.65
+  if(time<a.cast)return
+  a.cast=null;a.next=time+2.4;a.slot=(a.slot+1)%4
+  effect(k)
+  if(k==='d')a.vel.copy(dir).multiplyScalar(25)
+  if(dist>range+.4||hero.jumpHeight>.45||counter(a)||keys.KeyF)return
+  const power=k==='p'?-Math.max(0,dist-1)*6:k==='r'?32:5
+  const damage=({k:7,j:8,r:10,p:5,f:9,x:12,s:7,d:8})[k]||6
+  if(k==='p'||k==='f'||k==='x'){
+    const pos=a.position.clone().lerp(hero.position,.5);pos.y+=.2
+    flash(pos,kit[1],new V(.15,.15,dist),.34,cube,dir)
+  }else slice(hero,kit[1])
+  hurt(hero,damage,dir,power,k==='s'?.65:.2)
 }

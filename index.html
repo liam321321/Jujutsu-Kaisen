@@ -4,7 +4,7 @@
 </style>
 <header><small>東京　 /　 SHIBUYA　 01</small><strong>CROSSING RUSH</strong><select id="roster" aria-label="Fighter"></select><span id="hp"></span><div id="life"></div></header>
 <aside><details open><summary>TRAINING ADMIN</summary><div id="bots"></div><button id="clear">Clear dummies</button><label><input type="checkbox" id="fast"> No cooldowns</label><label><input type="checkbox" id="free"> No stun</label><label><input type="checkbox" id="inf"> Infinite awakening</label></details></aside>
-<div id="help"><button id="shape" onclick="changeShape()" hidden>[E] Balanced</button><br>Space + move　Climb<br>WASD　Move<br>Arrow keys / Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　<span id="rear">Rear lock</span>　 /　Q　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
+<div id="help"><button id="shape" onclick="changeShape()" hidden>[E] Balanced</button><br>Space　Jump / T　Ramp<br>WASD　Move<br>Arrow keys / Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　<span id="rear">Rear lock</span>　 /　Q　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
 <footer><div id="msg"></div><button id="power"></button><div id="moves"></div></footer>
 <script src="audio.js"></script><script src="three.min.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,170),R=new T.WebGLRenderer({antialias:true})
@@ -31,7 +31,7 @@ const kits=[
 ['Rose','#ff77bb','Ribbon|Petal Rush|Perfume|Thorns|Silk Road|Bouquet|Briar Cage|Final Waltz','pjhr|dbsk']]
 let id=0,stage=0,meter=0,duration=0,time=0,yaw=0,cd=[],lock=0,dash=0,notice=0,domain=0,center=new V(),enemies=[],keys={},fx=[]
 function fighter(color,mode){
-let a=new T.Group();S.add(a);a.mode=mode;a.hp=100;a.hit=a.stun=a.next=a.swing=0;a.vel=new V();a.parts=[]
+let a=new T.Group();S.add(a);a.scale.setScalar(.1);a.mode=mode;a.hp=100;a.hit=a.stun=a.next=a.swing=0;a.vel=new V();a.parts=[]
 box(a,0,1.15,0,.84,.95,.51,0x19192d);box(a,0,1.52,0,.91,.21,.58,color,true)
 box(a,0,1.98,0,.68,.67,.64,0x323453);box(a,0,2,.33,.55,.12,.04,color,true)
 for(let n of [-1,1])for(let arm of [true,false]){
@@ -42,12 +42,12 @@ if(mode){a.tag=sign(a,mode,0,3,0,'#292946',2.8,.7);a.bar=box(a,0,2.56,0,2,.08,.0
 return a}
 let hero=fighter(kits[0][1]);hero.position.z=5
 const forward=()=>new V(-Math.sin(yaw),0,-Math.cos(yaw))
-function spawn(mode){let a=fighter('#ff547c',mode);a.position.copy(hero.position).addScaledVector(forward(),6);a.position.x+=(enemies.length%5-2)*1.8;a.ground=hero.ground||0;enemies.push(a)}
+function spawn(mode){let a=fighter('#ff547c',mode);a.position.copy(hero.position).addScaledVector(forward(),6);a.position.x+=(enemies.filter(b=>!b.blob).length%5-2)*1.8;a.ground=hero.ground||0;enemies.push(a)}
 function remove(a){S.remove(a);if(a.tag){a.tag.material.map.dispose();a.tag.material.dispose();a.tag.geometry.dispose()}}
 for(let m of ['Idle','Attack','Block','Dodge','Counter','Immortal']){let b=document.createElement('button');b.textContent='+  '+m;b.onclick=()=>spawn(m);$('bots').append(b)}
-$('clear').onclick=()=>{enemies.forEach(remove);enemies=[]}
+$('clear').onclick=()=>{enemies.filter(a=>!a.blob).forEach(remove);enemies=enemies.filter(a=>a.blob)}
 kits.forEach(([name],i)=>$('roster').add(new Option(name,i)))
-function reset(){step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;cameraPitch=Math.atan2(4.4,9);yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false;equip()}
+function reset(){if(ramp)leaveRamp(ramp.roof);step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;cameraPitch=Math.atan2(4.4,9);yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false;equip()}
 $('roster').onchange=reset
 function say(s){$('msg').textContent=s;notice=time+1.5}
 function awaken(){if(stage>=(id===3?2:1))return;if(meter<100&&!$('inf').checked)return say('Land hits to charge awakening')
@@ -209,7 +209,7 @@ function pose(a,u){
   a.rotation.y=a.heading+(a.chain===1?-.57:.57)*s
   a.rotation.z=(a.chain===1?1:-1)*s*(.1+id*.045)
 }
-function skill(i){
+function skill(i){if(ramp)return;
 if(time<lock||hero.stun>time&&!$('free').checked||i>=0&&cd[i]>time&&time>=gamble&&!$('fast').checked)return
 if(id>=2&&i>=0)return extraSkill(i);let k=i<0?'a':kits[id][3].split('|')[stage][i],target=nearest(),dir=forward()
 if(i<0){const facing=hero.heading??hero.rotation.y;dir.set(Math.sin(facing),0,Math.cos(facing));if(time>chainUntil)step=0;hero.chain=step;step=(step+1)%4;chainUntil=time+.95;say(["Right hook","Left hook","Uppercut","Downslam"][hero.chain])}else if(!rear&&target&&hero.position.distanceTo(target.position)<18)dir.subVectors(target.position,hero.position).normalize()
@@ -241,6 +241,18 @@ if(k==='h')hero.hp=Math.min(100,hero.hp+12)
 for(let i=0;i<4;i++){let b=document.createElement('button');b.onclick=()=>skill(i);$('moves').append(b)}
 onkeydown=e=>{if(e.code.startsWith('Arrow')){if(e.target.matches('select,input'))return;e.preventDefault()}
 keys[e.code]=true;if(e.repeat)return
+if(e.code==='Space'&&!ramp){
+  e.preventDefault()
+  if(!grab&&!hero.jumpHeight&&hero.stun<=time)hero.jumpSpeed=5.4
+  return
+}
+if(e.code==='KeyT'){
+  e.preventDefault()
+  if(ramp)leaveRamp(ramp.roof)
+  else enterRamp(nearbyRamp())
+  return
+}
+if(ramp&&e.code!=='KeyR')return
 if(/^Digit[1-4]$/.test(e.code))skill(+e.key-1)
 if(e.code==='KeyG')superKey();if(e.code==='KeyE'&&id===3)changeShape();if(e.code==='Space')e.preventDefault()
 if(e.code==='KeyR')reset()
@@ -261,7 +273,7 @@ function rotateCamera(dt){
 }
 let clock=new T.Clock()
 function frame(){
-let dt=Math.min(.05,clock.getDelta());time+=dt
+let dt=Math.min(.05,clock.getDelta());if(ramp){rampFrame(dt);requestAnimationFrame(frame);return}time+=dt
 shrine.visible=time<templeUntil;animateCombat();if(time>notice)$('msg').textContent=''
 if(stage&&!$('inf').checked&&(duration-=dt)<=0){stage=meter=0;cd=[]}
 if(time>=domain)sky.visible=false;else if(time>notice)document.getElementById("msg").textContent=room+'  •  '+Math.ceil(domain-time)+'s'
@@ -272,13 +284,13 @@ let player=a===hero,walk=player&&move.length(),guard=player?keys.KeyF:a.mode==='
 if(!player){
 if(!a.hp){remove(a);enemies=enemies.filter(x=>x!==a);continue}
 let dir=hero.position.clone().sub(a.position),dist=dir.length();dir.normalize();a.rotation.y=Math.atan2(dir.x,dir.z)
-if(a.mode==='Attack'&&a.stun<time){
+if(a.blob)curseTurn(a,dt,dist,dir);if(a.mode==='Attack'&&a.stun<time){
 if(dist>2){walk=true;a.position.addScaledVector(dir,dt*3)}
 else if(time>a.next){a.swing=time+.36;a.next=time+1.3;if(!counter(a)&&!keys.KeyF)hurt(hero,8,dir,9,.3)}}
 a.tag.quaternion.copy(a.quaternion).invert().multiply(C.quaternion);a.bar.rotation.y=a.tag.rotation.y;a.bar.scale.x=a.hp*.02}
-a.position.addScaledVector(a.vel,(1-Math.exp(-6*dt))/6);a.vel.multiplyScalar(Math.exp(-6*dt));terrain(a,dt)
-if(sky.visible)a.position.sub(center).clampLength(0,10.7).add(center)
-if(!player&&sky.visible)a.ground=center.y;if(!player)a.position.y=(a.ground||0)+(a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0);let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
+a.position.addScaledVector(a.vel,(1-Math.exp(-6*dt))/6);a.vel.multiplyScalar(Math.exp(-6*dt));terrain(a,dt);if(player)jumpTick(dt)
+if(sky.visible&&(!a.blob||a.captured===domain))a.position.sub(center).clampLength(0,10.7).add(center)
+if(!player&&sky.visible&&(!a.blob||a.captured===domain))a.ground=center.y;if(!player)a.position.y=(a.ground||0)+(a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0);let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
 a.parts.forEach((b,j)=>{let arm=j%2===0,n=j<2?1:-1
 b.rotation.set((walk?.55*Math.sin(time*11)*n*(arm?1:-1):0)+(arm&&guard?2:0),0,0)
 if(u){if(a.move==='k'&&!arm||a.move==='j'&&arm)b.rotation.x=-1.9*Math.max(0,Math.sin(u*Math.PI*(arm?4:2)*n))
@@ -289,22 +301,23 @@ movementPose(a,walk,u);if(player&&u)pose(a,u);else if(player&&a.heading!==undefi
 }
 if(hero.hp>0&&hero.hp<100&&time>=(hero.healAt||0)){hero.hp=Math.min(100,hero.hp+2);hero.healAt=time+.25}if(!hero.hp){reset();say('Respawned')}
 for(let x of [...fx]){let u=(time-x.start)*3;x.b.scale.setScalar(.1+x.size*u);x.b.material.opacity=1-u;if(u>=1){S.remove(x.b);x.b.material.dispose();fx.splice(fx.indexOf(x),1)}}
-if(rear){hero.rotation.y=yaw+Math.PI;if(hero.heading!==undefined)hero.heading=hero.rotation.y}updateExtra(dt);let look=hero.position.clone();look.y+=1.2
-const cameraArm=Math.hypot(9,4.4)
+if(rear){hero.rotation.y=yaw+Math.PI;if(hero.heading!==undefined)hero.heading=hero.rotation.y}updateExtra(dt);let look=hero.position.clone();look.y+=.16
+const cameraArm=Math.hypot(2.6,1.27)
 C.position.copy(look).addScaledVector(f,-cameraArm*Math.cos(cameraPitch))
 const desiredHeight=look.y+cameraArm*Math.sin(cameraPitch)
 C.position.y=Math.max((hero.ground||0)+.25,desiredHeight)
 look.y+=C.position.y-desiredHeight;if(time<cinema){C.position.copy(look).addScaledVector(new V(f.z,.35,-f.x),5);look.addScaledVector(f,.8)}
 if(sky.visible){C.position.sub(center).clampLength(0,12.3).add(center);look.addScaledVector(f,2)}
-avoidWalls(look);C.lookAt(look);if(room!=='Casino')sky.rotation.y+=dt*.05
+if(time>notice&&nearbyRamp())document.getElementById("msg").textContent="T • Enter interior ramp";avoidWalls(look);C.lookAt(look);if(room!=='Casino')sky.rotation.y+=dt*.05
 $('hp').textContent=hero.hp+' / 100 HP';$('life').style.width=hero.hp+'%'
 let full=$('inf').checked,charge=full?100:meter,more=stage<(id===3?2:1)
 $('power').textContent=(stage?'AWAKE '+stage+' • '+(full?'∞':Math.ceil(duration)+'s')+'  ':'')+(more?'[G] AWAKEN '+Math.floor(charge)+'%':'')
 $('power').style.background='linear-gradient(90deg,#6c3fc0 '+(more?charge:duration*4)+'%,#191b31 0)'
 Array.from($('moves').children).forEach((b,i)=>{let t=time>=gamble&&!$('fast').checked&&cd[i]>time?Math.ceil(cd[i]-time):0,html='<b>'+(i+1)+'</b>'+kits[id][2].split('|')[stage*4+i]+(t?' · '+t+'s':'');if(b.innerHTML!==html)b.innerHTML=html;b.className=t?'cd':''})
 extraUI();R.render(S,C);requestAnimationFrame(frame)}
-</script><script src="expansion.js"></script><script>reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
+</script><script src="expansion.js"></script><script>reset();populate();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
 
 
 
