@@ -28,3 +28,4 @@ for charels 5th move you press g which does a counter and when someone attacks y
 add an imortal dummy to the admin panel
 make the map bigger and the buildings actually there that you can climb
 Yuta has a katana and a shikigami(special pet only you have) that has long white tendril hair one eye and a white body with no lower body its just a tail that is black and all Yuta's moves are pink and some use his sword and his 3rd move does a black flash and his 4th move is a special wind up
+Arrow keys let you look up down left and right and every direction that have to do with up, down, left, right
