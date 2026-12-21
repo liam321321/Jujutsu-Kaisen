@@ -16,3 +16,4 @@ Yuji's base moves are cursed strikes, crushing blow, black flash(creates red and
 Yuji's awakening moves are dismantle, world cutting slash, fire, and domain expansion(creates a shrine)
 add music and the song should be where our blue is, AIZO, and SPECIALZ
 add punching sounds and sounds for the moves
+Add so when you press shift you can only see the back of the character
