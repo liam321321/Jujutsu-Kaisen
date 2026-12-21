@@ -244,7 +244,7 @@ keys[e.code]=true;if(e.repeat)return
 if(/^Digit[1-4]$/.test(e.code))skill(+e.key-1)
 if(e.code==='KeyG')superKey();if(e.code==='KeyE'&&id===3)changeShape();if(e.code==='Space')e.preventDefault()
 if(e.code==='KeyR')reset()
-if(e.code.startsWith('Shift'))toggleRear();if(e.code==='KeyQ'&&dash<=time&&(hero.stun<=time||$('free').checked)){hero.vel.copy(forward()).multiplyScalar(32);dash=time+1}}
+if(e.code.startsWith('Shift'))toggleRear();if(!grab&&e.code==='KeyQ'&&dash<=time&&(hero.stun<=time||$('free').checked)){hero.vel.copy(forward()).multiplyScalar(32);dash=time+1}}
 onkeyup=e=>keys[e.code]=false;onblur=()=>keys={}
 let drag=0
 R.domElement.onpointerdown=e=>{drag=1;R.domElement.setPointerCapture(e.pointerId)}
@@ -266,7 +266,7 @@ shrine.visible=time<templeUntil;animateCombat();if(time>notice)$('msg').textCont
 if(stage&&!$('inf').checked&&(duration-=dt)<=0){stage=meter=0;cd=[]}
 if(time>=domain)sky.visible=false;else if(time>notice)document.getElementById("msg").textContent=room+'  •  '+Math.ceil(domain-time)+'s'
 rotateCamera(dt);let f=forward(),move=f.clone().multiplyScalar((keys.KeyW||0)-(keys.KeyS||0)).addScaledVector(new V(-f.z,0,f.x),(keys.KeyD||0)-(keys.KeyA||0)).normalize()
-if(move.length()&&($('free').checked||hero.stun<=time)){hero.position.addScaledVector(move,dt*(time<spin?18:id===3&&form===3?13:stage?10:7));if(!rear&&lock<time)hero.rotation.y=Math.atan2(move.x,move.z)}
+if(!grab&&move.length()&&($('free').checked||hero.stun<=time)){hero.position.addScaledVector(move,dt*(time<spin?18:id===3&&form===3?13:stage?10:7));if(!rear&&lock<time)hero.rotation.y=Math.atan2(move.x,move.z)}
 for(let a of [hero,...enemies]){
 let player=a===hero,walk=player&&move.length(),guard=player?keys.KeyF:a.mode==='Block'
 if(!player){
@@ -305,6 +305,7 @@ Array.from($('moves').children).forEach((b,i)=>{let t=time>=gamble&&!$('fast').c
 extraUI();R.render(S,C);requestAnimationFrame(frame)}
 </script><script src="expansion.js"></script><script>reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
 
 
 

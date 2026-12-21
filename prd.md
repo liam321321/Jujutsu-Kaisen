@@ -38,3 +38,8 @@ make it so with arrow keys you can roam around just like with the mouse
 add a button so you can hide the audio, admin panel, and controls
 Make the game look like the actual shibuya Japan
 with Mahito's 2nd ultamite when you use the secod move make it so you grab your enemy then do the jumps then downslam
+Make characters smaller by 10x
+Make the buldings have rising slopes that are on the inside so you can climb the building
+When you press space you jump
+around the map there will be things known as curses that use the movesets and you have to fight them
+the curses should look like blobs

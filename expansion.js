@@ -4,7 +4,7 @@ kits[3].splice(2,2,'Stockpile|Soul Fire|Focus Strike|Body Repel|Fatal Touch|Dril
 kits[4].splice(2,2,'Despair|Quiet|Rebuttal|Suppress','jpsd')
 kits[5].splice(2,2,'Petal Draw|Spirit Sweep|Flash|Wind Up|Moon Blade|Twin Dive|Starfall|Bloom','ljxo|bdsk')
 let jobs=[],flashes=0,guardUntil=0,finisher=false,spin=0,touch=0,cinema=0,
-    gamble=0,form=0,blitz=0,strike=0,secondWeapons=[],pet,gear,room=''
+    gamble=0,form=0,strike=0,secondWeapons=[],pet,gear,room=''
 const later=(delay,fn)=>jobs.push({at:time+delay,fn})
 const gap=a=>hero.position.distanceTo(a.position)
 const heading=()=>new V(Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y))
@@ -40,8 +40,8 @@ function meshBall(parent,x,y,z,w,h,d,color){
   const b=new T.Mesh(orb,mats[color+':true']??=new T.MeshBasicMaterial({color}))
   b.position.set(x,y,z);b.scale.set(w,h,d);parent.add(b);return b
 }
-function equip(){
-  jobs=[];flashes=guardUntil=spin=touch=cinema=gamble=form=blitz=strike=0
+function equip(){releaseGrab()
+  jobs=[];flashes=guardUntil=spin=touch=cinema=gamble=form=strike=0
   secondWeapons=[];pet=gear=null;room='';hero.ground=0;document.getElementById("shape").textContent="[E] Balanced"
   $('shape').hidden=id!==3
   if(id===3){
@@ -195,9 +195,10 @@ function extraSkill(i){
       later(3,()=>{for(const b of targets(7))series(b,8,56,.075)})
     }
     if(i===1){
-      blitz=time+1.5;lock=blitz;hero.vel.copy(dir).multiplyScalar(27)
-      flash(point,0xfff877,new V(.2,.2,8),.3,cube,dir)
-      later(1.5,()=>{burst(hero,6);for(const b of targets(6))hit(b,36,18)})
+      if(!a){cd[i]=0;lock=time;return say('Face a nearby target')}
+      grab={target:a,start:time,held:false}
+      hero.vel.set(0,0,0);lock=time+2
+      flash(point,0xfff877,new V(.2,.2,8),.3,cube,aim(a))
     }
     if(i===2&&a){
       flash(hero.position.clone().lerp(a.position,.5).add(new V(0,1,0)),0xffd369,new V(.22,.22,gap(a)),.6,cube,aim(a))
@@ -253,17 +254,13 @@ function terrain(a,dt){
 function updateExtra(dt){
   const ready=jobs.filter(j=>time>=j.at);jobs=jobs.filter(j=>time<j.at)
   for(const job of ready)job.fn()
-  if(!stage){touch=spin=blitz=0}
+  if(!stage){touch=spin=0}
+  if(grab)advanceBlitz(dt)
   if(time<touch)for(const a of targets(1.85))if(a.mode!=='Immortal')hit(a,100)
   for(const w of secondWeapons)w.visible=stage===2
   if(id===3){
     for(const n of [0,2])hero.parts[n].scale.set(form===2?2:1,form===1?1.85:1,form===2?2:1)
     if(time<spin){hero.rotation.y=time*21;hero.parts[0].rotation.z=1.55;hero.parts[2].rotation.z=-1.55}
-    if(time<blitz){
-      const a=targets(18)[0]
-      if(a&&gap(a)>2)hero.position.addScaledVector(aim(a),dt*10)
-      hero.position.y+=Math.abs(Math.sin((blitz-time)*Math.PI*2))*2
-    }
   }
   if(gear){
     gear.position.z=time<strike?.8:0
@@ -360,3 +357,63 @@ function movementPose(a,walk,u){
   a.rotation.z=walk?.055*Math.sin(phase):.015*Math.sin(time*2)
 }
 
+
+let grab=null
+function releaseGrab(){
+  if(!grab)return
+  const a=grab.target
+  if(grab.held){
+    a.stun=Math.min(a.stun,time)
+    a.position.y=a.ground||0
+    a.rotation.x=0
+  }
+  hero.position.y=hero.ground||0
+  hero.rotation.x=0
+  grab=null
+}
+function advanceBlitz(dt){
+  const {target:a,start}=grab
+  if(stage!==2||!a.hp||!enemies.includes(a)){
+    releaseGrab();lock=time;return
+  }
+  if(!grab.held){
+    const dir=aim(a)
+    hero.position.addScaledVector(dir,Math.min(42*dt,Math.max(0,gap(a)-1.12)))
+    terrain(hero,0)
+    if(gap(a)>1.55){
+      if(time-start>.45){releaseGrab();lock=time;say('Missed')}
+      return
+    }
+    grab.held=true
+    grab.at=time
+    grab.dir=dir.lengthSq()?dir:heading()
+    a.air=0;a.vel.set(0,0,0)
+    lock=time+1.51
+    a.stun=lock+.1
+    effect('hit');say('Grab')
+  }
+  const t=time-grab.at,dir=grab.dir
+  const jump=Math.max(0,Math.min(3,(t-.18)/.44))
+  const arc=Math.sin(Math.PI*(jump%1))*(jump>=2?3.6:1.85)
+  const slam=Math.max(0,Math.min(1,(t-1.28)/.22))
+  hero.rotation.y=Math.atan2(dir.x,dir.z)
+  hero.vel.set(0,0,0)
+  hero.position.addScaledVector(dir,dt*(t<.18?7:2.2))
+  terrain(hero,0)
+  hero.position.y=(hero.ground||0)+arc
+  hero.rotation.x=.55*slam
+  for(const j of [0,2]){
+    hero.parts[j].rotation.set(-1.65-arc*.17+slam*.8,0,j===0?-.47:.47)
+  }
+  a.position.copy(hero.position).addScaledVector(dir,1.13)
+  a.ground=hero.ground||0
+  a.position.y+=.32+arc*.14
+  a.rotation.y=hero.rotation.y+Math.PI
+  a.rotation.x=-slam*1.3
+  if(t>=1.5){
+    releaseGrab()
+    hit(a,36,18,.85)
+    burst(a,4,0xffd86e)
+    effect('c');say('Downslam')
+  }
+}
