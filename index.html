@@ -4,7 +4,7 @@
 </style>
 <header><small>東京　 /　 SHIBUYA　 01</small><strong>CROSSING RUSH</strong><select id="roster" aria-label="Fighter"></select><span id="hp"></span><div id="life"></div></header>
 <aside><details open><summary>TRAINING ADMIN</summary><div id="bots"></div><button id="clear">Clear dummies</button><label><input type="checkbox" id="fast"> No cooldowns</label><label><input type="checkbox" id="free"> No stun</label><label><input type="checkbox" id="inf"> Infinite awakening</label></details></aside>
-<div id="help">WASD　Move　 /　Drag　Look<br>Click　Strike　 /　F　Guard<br>Shift　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
+<div id="help">WASD　Move　 /　Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
 <footer><div id="msg"></div><button id="power"></button><div id="moves"></div></footer>
 <script src="three.min.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,170),R=new T.WebGLRenderer({antialias:true})
@@ -37,7 +37,7 @@ box(p,0,.01,-23,46,.02,.11,0x59edff,true)
 for(let j=-10;j<=10;j++){let a=box(S,j*.73,.02,j*.73,5,.01,.48,0x949cb5);a.rotation.y=Math.PI/4}
 const kits=[
 ['Orbit','#54efff','Twin Arc|Flash Jab|Gravity Well|Repulse|Nova Spear|Solar Flare|Dead Star|Night Vault','kjpr|brpv'],
-['Ember','#ff704b','Torch Step|Cinder Palm|Coal Rain|Backdraft|Meteor|Kiln|Ignition|Firestorm','dkjr|dbsh'],
+['Ember','#ff704b','Cinder Flurry|Hammer Drop|Rift Flash|Cyclone Kick|Split Edge|Horizon Cleave|Wildfire|Ash Shrine','jcxo|lwft'],
 ['Moss','#95ff85','Vine Hook|Root Lock|Briar Spin|Sap|Canopy|Wild Growth|Thorn Wall|Bloom|Forest Rush|Avalanche|Overgrowth|Eclipse','pskh|bh rp|djvs'.replace(' ','')],
 ['Relay','#ffe05c','Quickstep|Pulse|Overload|Static|Thunder Run|Surge|Stormcall|Blackout','drjs|djbs'],
 ['Ink','#c79aff','Brush Cut|Blot|Undertow|Fade|Dark Tide|Stencil|Vortex|Midnight','kspd|bjph'],
@@ -60,7 +60,7 @@ function remove(a){S.remove(a);if(a.tag){a.tag.material.map.dispose();a.tag.mate
 for(let m of ['Idle','Attack','Block','Dodge','Counter']){let b=document.createElement('button');b.textContent='+  '+m;b.onclick=()=>spawn(m);$('bots').append(b)}
 $('clear').onclick=()=>{enemies.forEach(remove);enemies=[]}
 kits.forEach(([name],i)=>$('roster').add(new Option(name,i)))
-function reset(){impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false}
+function reset(){step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false}
 $('roster').onchange=reset
 function say(s){$('msg').textContent=s;notice=time+1.5}
 function awaken(){if(stage>=(id===2?2:1))return;if(meter<100&&!$('inf').checked)return say('Land hits to charge awakening')
@@ -153,25 +153,102 @@ for(const radius of [3,7,11]){
   line.position.y=.036
   sky.add(line)
 }
+let step=0,chainUntil=0,templeUntil=0
+const shrine=new T.Group()
+S.add(shrine)
+shrine.visible=false
+for(const side of [-1,1]){
+  box(shrine,side*3,3,0,.55,6,.6,0xd43119)
+  box(shrine,side*3,.55,0,.85,1.1,.85,0x201325)
+  box(shrine,side*2.15,3.8,0,.48,.93,.48,0xff6325,true)
+  for(let i=0;i<5;i++){
+    box(shrine,side*(4+i),.92,i*1.45,.15,1.84,.15,0x42151c)
+    box(shrine,side*(4+i),2,i*1.45,.47,.65,.47,0xff8833,true)
+  }
+}
+box(shrine,0,4.65,0,8,.33,.54,0xed3a19)
+box(shrine,0,5.75,0,9,.52,.8,0xd43119)
+box(shrine,0,6.15,0,9.6,.32,1,0x241321)
+box(shrine,0,5.18,.37,.83,1.26,.21,0xffb03d,true)
+for(let i=0;i<6;i++)box(shrine,0,.13+i*.25,-3-i,7,.26,1,0x44364a)
+box(shrine,0,3,-10,7,3,4,0x9c2018)
+for(let i=0;i<5;i++)box(shrine,0,4.6+i*.38,-10,10-i,0.42,6-i,0x281726)
+for(let i=-2;i<=2;i++)box(shrine,i,3,-7.95,.5,1.8,.1,0xff863d,true)
+function emberEffect(k,dir,range){
+  const at=t=>hero.position.clone().addScaledVector(dir,t).add(new V(0,1.2,0))
+  if(k==='t'){
+    shrine.visible=true
+    shrine.position.copy(at(8));shrine.position.y=0
+    shrine.rotation.y=hero.rotation.y+Math.PI
+    templeUntil=time+10
+    burst(hero,12,0xff4411)
+  }else if(k==='x'){
+    for(let j=0;j<40;j++){
+      const ray=new V(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize()
+      flash(at(2).addScaledVector(ray,1.1),j%2?0xff0814:0x050107,new V(.095,.095,2.3),.42,cube,ray)
+      trails[trails.length-1].mesh.material.blending=T.NormalBlending
+    }
+  }else if(k==='w'||k==='l'){
+    for(let j=-2;j<=2;j++){
+      flash(at(range*.48),j===0?0xffffff:0xff4726,new V(k==='w'?7:3,.065,range),.4,cube,dir)
+      trails[trails.length-1].mesh.rotateZ(j*.48)
+    }
+  }else if(k==='f'){
+    for(let j=0;j<50;j++){
+      const pos=at(Math.random()*range)
+      pos.x+=Math.random()*2-1;pos.z+=Math.random()*2-1
+      flash(pos,j%2?0xff3200:0xff9500,new V(.49,Math.random()*2+.4,.49),.35+Math.random()*.4)
+    }
+  }else burst(hero,range,0xff6930)
+}
+function pose(a,u){
+  const t=1-u,s=Math.sin(t*Math.PI)
+  if(a.move==='o'){
+    a.rotation.y=a.heading+2*Math.PI*t
+    a.parts[1].rotation.x=-1.8*s
+    a.rotation.z=.55*s
+  }
+  if(a.move!=='a')return
+  const hand=a.chain===1?0:2
+  for(const j of [0,2]){
+    const arm=a.parts[j]
+    arm.rotation.set(-.6,0,0)
+    if(a.chain===3)arm.rotation.x=-3*u
+    else if(j===hand){
+      arm.rotation.x=a.chain===2?-2.7*s:-1.6*s
+      arm.rotation.y=(j===0?-1:1)*(t-.35)*2.6
+    }
+  }
+  a.rotation.y=a.heading+(a.chain===1?-.57:.57)*s
+  a.rotation.z=(a.chain===1?1:-1)*s*(.1+id*.045)
+}
 function skill(i){
 if(time<lock||hero.stun>time&&!$('free').checked||i>=0&&cd[i]>time&&!$('fast').checked)return
 let k=i<0?'a':kits[id][3].split('|')[stage][i],target=nearest(),dir=forward()
-if(target&&hero.position.distanceTo(target.position)<18)dir.subVectors(target.position,hero.position).normalize()
+if(i<0){const facing=hero.heading??hero.rotation.y;dir.set(Math.sin(facing),0,Math.cos(facing));if(time>chainUntil)step=0;hero.chain=step;step=(step+1)%4;chainUntil=time+.95;say(["Right hook","Left hook","Uppercut","Downslam"][hero.chain])}else if(target&&hero.position.distanceTo(target.position)<18)dir.subVectors(target.position,hero.position).normalize()
 hero.rotation.y=Math.atan2(dir.x,dir.z);hero.span=k==='k'||k==='j'?.46:.36;hero.swing=time+hero.span;hero.move=k;lock=time+(i<0?.33:.46)
-if(i>=0)cd[i]=time+[3,5,7,9][i]
-let range={a:3,k:4,j:4,p:15,r:10,b:18,v:12,s:7,h:5,d:9}[k]
+hero.heading=hero.rotation.y;if(i>=0){step=0;chainUntil=0}if(i>=0)cd[i]=time+[3,5,7,9][i]
+let range={c:4,x:4,o:5,l:11,w:19,f:14,t:12,a:3,k:4,j:4,p:15,r:10,b:18,v:12,s:7,h:5,d:9}[k]
 if(k==='d')hero.position.addScaledVector(dir,Math.min(7,target?Math.max(0,target.position.distanceTo(hero.position)-2):7))
 if(k==='v'){domain=time+10;center.copy(hero.position);sky.position.copy(center);sky.visible=true}
-castEffect(k,dir,range)
+if(id===1&&i>=0)emberEffect(k,dir,range);else castEffect(k,dir,range)
 for(let a of enemies){
-let d=a.position.clone().sub(hero.position),dist=d.length();d.normalize()
-if(k==='b'&&(d.dot(dir)<0||dist*Math.abs(d.x*dir.z-d.z*dir.x)>1.6))continue; if(dist>range||k==='d'&&dist>4)continue
+let d=a.position.clone().sub(hero.position);d.y=0;let dist=d.length();d.normalize()
+if(i<0&&d.dot(dir)<.48)continue; if('lwfxc'.includes(k)&&(d.dot(dir)<0||dist*Math.abs(d.x*dir.z-d.z*dir.x)>(k==='w'?3.5:1.8)))continue; if(k==='b'&&(d.dot(dir)<0||dist*Math.abs(d.x*dir.z-d.z*dir.x)>1.6))continue; if(dist>range||k==='d'&&dist>4)continue
 if(a.stun<=time&&k!=='v'){
 if(a.mode==='Dodge'&&a.next<=time){a.next=time+2;a.vel.set(d.z*33,0,-d.x*33);say('Dodged');continue}
 if(a.mode==='Counter'&&dist<4&&a.next<=time){hurt(hero,9,d.negate(),16,.55);a.next=time+2;say('Countered');continue}
 if(a.mode==='Block'&&!stage&&k!=='p'){say('Guarded • pull or awaken');continue}}
-let n=i<0?6:({k:14,j:16,p:8,r:10,b:32,v:20,s:12,h:9,d:13}[k]+stage*12)
-if(k==='k'||k==='j'){combo(a,k,d,n);continue} hurt(a,n,d,k==='p'?-Math.max(0,dist-2)*6:k==='r'?44+stage*20:3,k==='v'?4:k==='s'?2:.35)
+if(i<0){
+  const h=hero.chain
+  hurt(a,[5,5,7,11][h],dir,h===3?21:0,h===3?.8:.4)
+  if(h===2)a.air=time+.76
+  if(h===3){a.air=0;a.position.y=0;burst(a,3)}
+  continue
+}
+if(k==='c'||k==='t'){a.air=0;a.position.y=0;burst(a,3,0xff4422)}
+let n=({c:19,x:23,o:15,l:14,w:28,f:21,t:24,k:14,j:16,p:8,r:10,b:32,v:20,s:12,h:9,d:13}[k]+stage*12)
+if(k==='k'||k==='j'){combo(a,k,d,n);continue} hurt(a,n,d,k==='o'?29:k==='x'?22:k==='p'?-Math.max(0,dist-2)*6:k==='r'?44+stage*20:3,k==='t'?2.5:k==='c'?.95:k==='v'?4:k==='s'?2:.35)
 if(k==='h')hero.hp=Math.min(100,hero.hp+12)
 }}
 for(let i=0;i<4;i++){let b=document.createElement('button');b.onclick=()=>skill(i);$('moves').append(b)}
@@ -184,14 +261,14 @@ if(e.code.startsWith('Shift')&&dash<=time&&(hero.stun<=time||$('free').checked))
 onkeyup=e=>keys[e.code]=false;onblur=()=>keys={}
 let drag=0
 R.domElement.onpointerdown=e=>{drag=1;R.domElement.setPointerCapture(e.pointerId)}
-R.domElement.onpointermove=e=>{if(drag){drag+=Math.abs(e.movementX);yaw-=e.movementX*.006}}
+R.domElement.onpointermove=e=>{if(drag){drag+=Math.abs(e.movementX);yaw-=e.movementX*.006;if(time>=lock)hero.rotation.y=yaw+Math.PI}}
 R.domElement.onpointerup=()=>{if(drag<6)skill(-1);drag=0}
 let clock=new T.Clock()
 function frame(){
 let dt=Math.min(.05,clock.getDelta());time+=dt
-animateCombat();if(time>notice)$('msg').textContent=''
+shrine.visible=time<templeUntil;animateCombat();if(time>notice)$('msg').textContent=''
 if(stage&&!$('inf').checked&&(duration-=dt)<=0){stage=meter=0;cd=[]}
-if(time>=domain)sky.visible=false;else if(time>notice)msg.textContent='NIGHT VAULT  •  '+Math.ceil(domain-time)+'s'
+if(time>=domain)sky.visible=false;else if(time>notice)document.getElementById("msg").textContent='NIGHT VAULT  •  '+Math.ceil(domain-time)+'s'
 let f=forward(),move=f.clone().multiplyScalar((keys.KeyW||0)-(keys.KeyS||0)).addScaledVector(new V(-f.z,0,f.x),(keys.KeyD||0)-(keys.KeyA||0)).normalize()
 if(move.length()&&($('free').checked||hero.stun<=time)){hero.position.addScaledVector(move,dt*(stage?10:7));if(lock<time)hero.rotation.y=Math.atan2(move.x,move.z)}
 for(let a of [hero,...enemies]){
@@ -205,13 +282,14 @@ else if(time>a.next){a.swing=time+.36;a.next=time+1.3;if(!keys.KeyF)hurt(hero,8,
 a.tag.quaternion.copy(a.quaternion).invert().multiply(C.quaternion);a.bar.rotation.y=a.tag.rotation.y;a.bar.scale.x=a.hp*.02}
 a.position.addScaledVector(a.vel,(1-Math.exp(-6*dt))/6);a.vel.multiplyScalar(Math.exp(-6*dt));a.position.clampScalar(-22,22)
 if(sky.visible)a.position.sub(center).clampLength(0,10.7).add(center)
-let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
+if(!player)a.position.y=a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0;let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
 a.parts.forEach((b,j)=>{let arm=j%2===0,n=j<2?1:-1
 b.rotation.set((walk?.55*Math.sin(time*11)*n*(arm?1:-1):0)+(arm&&guard?2:0),0,0)
-if(u){if(a.move==='k'&&!arm||a.move==='j'&&arm)b.rotation.x=1.9*Math.max(0,Math.sin(u*Math.PI*(arm?4:2)*n))
+if(u){if(a.move==='k'&&!arm||a.move==='j'&&arm)b.rotation.x=-1.9*Math.max(0,Math.sin(u*Math.PI*(arm?4:2)*n))
 else if(arm){b.rotation.x+=s*[1.7,2.6,1,1.5,2.2,1.3][style]*(j&&style===1?.2:1);b.rotation.z=n*s*[.25,.6,1.6,0,1,1.9][style]}
 else if(style===3)b.rotation.x+=s*n*1.4}})
 a.rotation.z=s*[0,.3,-.2,.5,-.55,.15][style]
+if(player&&u)pose(a,u);else if(player&&a.heading!==undefined){a.rotation.y=a.heading;a.heading=undefined}
 }
 if(!hero.hp){reset();say('Respawned')}
 for(let x of [...fx]){let u=(time-x.start)*3;x.b.scale.setScalar(.1+x.size*u);x.b.material.opacity=1-u;if(u>=1){S.remove(x.b);x.b.material.dispose();fx.splice(fx.indexOf(x),1)}}
@@ -227,4 +305,6 @@ Array.from($('moves').children).forEach((b,i)=>{let t=!$('fast').checked&&cd[i]>
 R.render(S,C);requestAnimationFrame(frame)}
 reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
+
 
