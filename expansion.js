@@ -13,7 +13,17 @@ function targets(range,cone=-2){
   return enemies.filter(a=>a.hp&&gap(a)<=range&&aim(a).dot(heading())>=cone).sort((a,b)=>gap(a)-gap(b))
 }
 function hit(a,n,push=0,stun=.35){
-  if(enemies.includes(a)&&a.hp)hurt(a,n,aim(a),push,stun)
+  if(!enemies.includes(a)||!a.hp)return
+  if(a.stun<=time&&!stage){
+    if(a.mode==='Block'){say('Guarded');return}
+    if(a.mode==='Dodge'&&time>=a.next){
+      a.next=time+2;a.vel.set(aim(a).z*32,0,-aim(a).x*32);a.stun=time+.4;say('Dodged');return
+    }
+    if(a.mode==='Counter'&&time>=a.next&&gap(a)<4){
+      a.next=time+2;hurt(hero,9,aim(a).negate(),16,.55);return
+    }
+  }
+  hurt(a,n,aim(a),push,stun)
 }
 function slice(a,color= kits[id][1]){
   const p=a.position.clone();p.y+=1.3
@@ -32,7 +42,7 @@ function meshBall(parent,x,y,z,w,h,d,color){
 }
 function equip(){
   jobs=[];flashes=guardUntil=spin=touch=cinema=gamble=form=blitz=strike=0
-  secondWeapons=[];pet=gear=null;room='';hero.ground=0
+  secondWeapons=[];pet=gear=null;room='';hero.ground=0;document.getElementById("shape").textContent="[E] Balanced"
   $('shape').hidden=id!==3
   if(id===3){
     for(const arm of [0,2]){
@@ -232,8 +242,8 @@ function terrain(a,dt){
     let climb=a===hero&&keys.Space
     if(climb)height=Math.min(b.h,(a.ground||0)+dt*11)
     if(height<b.h){
-      if(Math.abs(prev.x-b.x)>=b.w)p.x=b.x+Math.sign(prev.x-b.x)*b.w
-      else p.z=b.z+(Math.sign(prev.z-b.z)||1)*b.d
+      if(Math.abs(prev.x-b.x)>=b.w-.001&&Math.abs(prev.z-b.z)<b.d-.001)p.x=b.x+Math.sign(prev.x-b.x)*(b.w+.001)
+      else p.z=b.z+(Math.sign(prev.z-b.z)||1)*(b.d+.001)
     }
   }
   a.ground=Math.max(height,(a.ground||0)-dt*17)
@@ -269,3 +279,16 @@ function extraUI(){
   }
 }
 
+
+function avoidWalls(look){
+  const line=C.position.clone().sub(look)
+  const sample=new V()
+  for(let i=1;i<=24;i++){
+    sample.copy(look).addScaledVector(line,i/24)
+    if(blocks.some(b=>sample.y<b.h+.15&&Math.abs(sample.x-b.x)<b.w-.2&&Math.abs(sample.z-b.z)<b.d-.2)){
+      C.position.copy(look).addScaledVector(line,(i-1)/24)
+      C.position.y+=1
+      break
+    }
+  }
+}

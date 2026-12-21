@@ -55,7 +55,7 @@ if(mode){a.tag=sign(a,mode,0,3,0,'#292946',2.8,.7);a.bar=box(a,0,2.56,0,2,.08,.0
 return a}
 let hero=fighter(kits[0][1]);hero.position.z=5
 const forward=()=>new V(-Math.sin(yaw),0,-Math.cos(yaw))
-function spawn(mode){let a=fighter('#ff547c',mode);a.position.copy(hero.position).addScaledVector(forward(),6);a.position.x+=(enemies.length%5-2)*1.8;enemies.push(a)}
+function spawn(mode){let a=fighter('#ff547c',mode);a.position.copy(hero.position).addScaledVector(forward(),6);a.position.x+=(enemies.length%5-2)*1.8;a.ground=hero.ground||0;enemies.push(a)}
 function remove(a){S.remove(a);if(a.tag){a.tag.material.map.dispose();a.tag.material.dispose();a.tag.geometry.dispose()}}
 for(let m of ['Idle','Attack','Block','Dodge','Counter','Immortal']){let b=document.createElement('button');b.textContent='+  '+m;b.onclick=()=>spawn(m);$('bots').append(b)}
 $('clear').onclick=()=>{enemies.forEach(remove);enemies=[]}
@@ -65,13 +65,13 @@ $('roster').onchange=reset
 function say(s){$('msg').textContent=s;notice=time+1.5}
 function awaken(){if(stage>=(id===3?2:1))return;if(meter<100&&!$('inf').checked)return say('Land hits to charge awakening')
 effect('awaken');stage++;duration=25;meter=0;cd=[];burst(hero,6);say('Awakening '+stage)}
-$('power').onclick=superKey
+$('power').onclick=()=>superKey()
 const sky=new T.Mesh(new T.SphereGeometry(13,48,32),new T.MeshBasicMaterial({side:T.BackSide,color:0x10072c,fog:false}));S.add(sky);sky.visible=false
 let stars=[]
 for(let i=0;i<4500;i++){let t=Math.random()*6.28,y=Math.random()*2-1,r=Math.sqrt(1-y*y);stars.push(r*Math.cos(t)*12.8,y*12.8,r*Math.sin(t)*12.8)}
 let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(stars,3));sky.add(new T.Points(geo,new T.PointsMaterial({color:0xbbaaff,size:.065})))
 const ring=new T.TorusGeometry(1,.035,6,48)
-function burst(a,size,col=kits[id][1]){let b=new T.Mesh(ring,new T.MeshBasicMaterial({color:col,transparent:true}));b.position.copy(a.position);b.position.y=.65;b.rotation.x=1.57;S.add(b);fx.push({b,size,start:time})}
+function burst(a,size,col=kits[id][1]){let b=new T.Mesh(ring,new T.MeshBasicMaterial({color:col,transparent:true}));b.position.copy(a.position);b.position.y+=.65;b.rotation.x=1.57;S.add(b);fx.push({b,size,start:time})}
 function hurt(a,n,d,power,stun){effect('hit');
 flash(a.position.clone().add(new V(0,1.4,0)),0xffcc77,new V(.54,.54,.54),.18);a.hp=a.mode==='Immortal'?100:Math.max(0,a.hp-n);a.vel.copy(d).multiplyScalar(power);a.stun=time+stun;burst(a,1.4,'#ff6677')
 if(a!==hero)meter=Math.min(100,meter+n*1.6)}
@@ -233,7 +233,7 @@ if(k==='d')hero.position.addScaledVector(dir,Math.min(7,target?Math.max(0,target
 if(k==='v'){openRoom('Night Vault')}
 if(id===1&&i>=0)emberEffect(k,dir,range);else castEffect(k,dir,range)
 for(let a of enemies){
-let d=a.position.clone().sub(hero.position);d.y=0;let dist=d.length();d.normalize()
+let d=a.position.clone().sub(hero.position);if(Math.abs(d.y)>3)continue;d.y=0;let dist=d.length();d.normalize()
 if((i<0||rear&&'kjd'.includes(k))&&d.dot(dir)<.48)continue; if('lwfxc'.includes(k)&&(d.dot(dir)<0||dist*Math.abs(d.x*dir.z-d.z*dir.x)>(k==='w'?3.5:1.8)))continue; if(k==='b'&&(d.dot(dir)<0||dist*Math.abs(d.x*dir.z-d.z*dir.x)>1.6))continue; if(dist>range||k==='d'&&dist>4)continue
 if(a.stun<=time&&k!=='v'){
 if(a.mode==='Dodge'&&a.next<=time){a.next=time+2;a.vel.set(d.z*33,0,-d.x*33);say('Dodged');continue}
@@ -282,7 +282,7 @@ else if(time>a.next){a.swing=time+.36;a.next=time+1.3;if(!counter(a)&&!keys.KeyF
 a.tag.quaternion.copy(a.quaternion).invert().multiply(C.quaternion);a.bar.rotation.y=a.tag.rotation.y;a.bar.scale.x=a.hp*.02}
 a.position.addScaledVector(a.vel,(1-Math.exp(-6*dt))/6);a.vel.multiplyScalar(Math.exp(-6*dt));terrain(a,dt)
 if(sky.visible)a.position.sub(center).clampLength(0,10.7).add(center)
-if(!player)a.position.y=(a.ground||0)+(a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0);let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
+if(!player&&sky.visible)a.ground=center.y;if(!player)a.position.y=(a.ground||0)+(a.air>time?1.65*Math.sin(Math.PI*(a.air-time)/.76):0);let u=Math.max(0,(a.swing-time)/(a.span||.36)),s=Math.sin(u*Math.PI),style=player?id:0
 a.parts.forEach((b,j)=>{let arm=j%2===0,n=j<2?1:-1
 b.rotation.set((walk?.55*Math.sin(time*11)*n*(arm?1:-1):0)+(arm&&guard?2:0),0,0)
 if(u){if(a.move==='k'&&!arm||a.move==='j'&&arm)b.rotation.x=-1.9*Math.max(0,Math.sin(u*Math.PI*(arm?4:2)*n))
@@ -296,15 +296,17 @@ for(let x of [...fx]){let u=(time-x.start)*3;x.b.scale.setScalar(.1+x.size*u);x.
 if(rear){hero.rotation.y=yaw+Math.PI;if(hero.heading!==undefined)hero.heading=hero.rotation.y}updateExtra(dt);let look=hero.position.clone();look.y+=1.2
 C.position.copy(look).addScaledVector(f,-9);C.position.y=hero.position.y+5.6;if(time<cinema){C.position.copy(look).addScaledVector(new V(f.z,.35,-f.x),5);look.addScaledVector(f,.8)}
 if(sky.visible){C.position.sub(center).clampLength(0,12.3).add(center);look.addScaledVector(f,2)}
-C.lookAt(look);if(room!=='Casino')sky.rotation.y+=dt*.05
+avoidWalls(look);C.lookAt(look);if(room!=='Casino')sky.rotation.y+=dt*.05
 $('hp').textContent=hero.hp+' / 100 HP';$('life').style.width=hero.hp+'%'
 let full=$('inf').checked,charge=full?100:meter,more=stage<(id===3?2:1)
 $('power').textContent=(stage?'AWAKE '+stage+' • '+(full?'∞':Math.ceil(duration)+'s')+'  ':'')+(more?'[G] AWAKEN '+Math.floor(charge)+'%':'')
 $('power').style.background='linear-gradient(90deg,#6c3fc0 '+(more?charge:duration*4)+'%,#191b31 0)'
-Array.from($('moves').children).forEach((b,i)=>{let t=!$('fast').checked&&cd[i]>time?Math.ceil(cd[i]-time):0,html='<b>'+(i+1)+'</b>'+kits[id][2].split('|')[stage*4+i]+(t?' · '+t+'s':'');if(b.innerHTML!==html)b.innerHTML=html;b.className=t?'cd':''})
+Array.from($('moves').children).forEach((b,i)=>{let t=time>=gamble&&!$('fast').checked&&cd[i]>time?Math.ceil(cd[i]-time):0,html='<b>'+(i+1)+'</b>'+kits[id][2].split('|')[stage*4+i]+(t?' · '+t+'s':'');if(b.innerHTML!==html)b.innerHTML=html;b.className=t?'cd':''})
 extraUI();R.render(S,C);requestAnimationFrame(frame)}
 </script><script src="expansion.js"></script><script>reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
+
 
 
 
