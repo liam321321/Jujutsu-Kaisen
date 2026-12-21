@@ -76,7 +76,7 @@ function changeShape(){
   form=(form+1)%4
   $('shape').textContent='[E] '+['Balanced','Long arms','Heavy fists','Runner'][form]
 }
-function superKey(){if(ramp)return;
+function superKey(){
   if(id===4){
     if(time<lock||(!fastMode()&&cd[4]>time))return
     guardUntil=time+2;finisher=true;cd[4]=time+15;say('Final counter • 2s');return
@@ -232,6 +232,12 @@ function extraSkill(i){
 }
 
 function terrain(a,dt){
+  if(ramp){
+    a.position.x=T.MathUtils.clamp(a.position.x,.32-ramp.w,ramp.w-.32)
+    a.position.z=T.MathUtils.clamp(a.position.z,.32-ramp.d,ramp.d-.32)
+    a.position.y=a.ground=0
+    return
+  }
   const p=a.position
   p.x=T.MathUtils.clamp(p.x,-edge,edge);p.z=T.MathUtils.clamp(p.z,-edge,edge)
   if(sky.visible)return
@@ -344,7 +350,7 @@ parts.forEach(([x,y,z,w,h,d,c],i)=>{
 S.add(city)
 function movementPose(a,walk,u){
   if(u)return
-  const climb=a===hero&&!!ramp
+  const climb=false
   const phase=climb?ramp.progress*ramp.angle*5:time*12
   for(let j=0;j<4;j++){
     const limb=a.parts[j],arm=j%2===0,side=j<2?1:-1
@@ -431,82 +437,86 @@ function nearbyRamp(){
 }
 function enterRamp(b){
   if(!b||ramp)return
-  const scene=new T.Scene()
-  scene.background=new T.Color(0x152037)
-  scene.add(new T.HemisphereLight(0xffffff,0xa4bde9,2))
-  const radius=Math.min(3,b.w-1.3,b.d-1.3)
-  const turns=Math.ceil(b.h/(radius*3))
-  const angle=turns*2*Math.PI
-  const segments=turns*96
   const roof=hero.position.y>.5
-  const entry=hero.position.clone()
-  if(roof)entry.set(b.x,0,b.z+b.d+.1)
-  const top=new V(b.x+radius,b.h,b.z)
-  ramp={scene,b,radius,angle,entry,top,progress:roof?1:0,yaw,roof}
-  const room=new T.Mesh(new T.BoxGeometry((b.w-.5)*2,b.h+4,(b.d-.5)*2),
-    new T.MeshBasicMaterial({color:0x1e2c48,side:T.BackSide}))
-  room.position.set(b.x,b.h/2+1,b.z);scene.add(room)
-  const core=new T.Mesh(new T.CylinderGeometry(radius-.62,radius-.62,b.h+2,32),
-    new T.MeshStandardMaterial({color:0x344769}))
-  core.position.set(b.x,b.h/2,b.z);scene.add(core)
-  function strip(inner,outer,lift,color){
-    const coords=[],idx=[]
-    for(let i=0;i<=segments;i++){
-      const u=i/segments,t=u*angle
-      for(const r of [inner,outer])coords.push(b.x+r*Math.cos(t),b.h*u+lift,b.z+r*Math.sin(t))
-      const j=i*2
-      if(i)idx.push(j-2,j,j-1,j-1,j,j+1)
+  const entry=roof?new V(b.x,0,b.z+b.d+.1):hero.position.clone()
+  const count=Math.max(2,Math.round(b.h/4))
+  b.rooms??=Array.from({length:count},()=>({occupied:Math.random()<.55}))
+  ramp={b,entry,roof,count,outside:enemies,w:Math.max(3,b.w-.55),d:b.d-.55}
+  enemies=[]
+  showFloor(roof?count:1)
+}
+function clearRoom(){
+  if(!ramp.scene)return
+  for(const a of enemies){
+    if(a.blob){
+      const state=ramp.b.rooms[ramp.level-1]
+      state.hp=a.hp;state.grade=a.grade;state.kit=a.kit
     }
-    const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(coords,3))
-    g.setIndex(idx);g.computeVertexNormals()
-    scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide})))
+    remove(a)
   }
-  strip(radius-.6,radius+.6,0,0x546580)
-  for(const offset of [-.54,.51]){
-    strip(radius+offset,radius+offset+.035,.008,0x70f7ff)
-    strip(radius+offset,radius+offset+.035,.28,0xffbd61)
-  }
-  for(let j=0;j<=segments;j+=6){
-    const u=j/segments,t=u*angle
-    for(const side of [-.52,.52]){
-      const r=radius+side
-      const post=new T.Mesh(cube,mats.rail??=new T.MeshBasicMaterial({color:0xc2d8ec}))
-      post.position.set(b.x+r*Math.cos(t),u*b.h+.14,b.z+r*Math.sin(t))
-      post.scale.set(.025,.28,.025);scene.add(post)
+  enemies=[]
+  for(const m of ramp.labels){m.material.map.dispose();m.material.dispose();m.geometry.dispose()}
+  hero.removeFromParent()
+  S.add(sky,shrine)
+}
+function showFloor(level){
+  clearRoom()
+  const r=ramp
+  r.level=level
+  const scene=r.scene=new T.Scene()
+  const {w,d,b,count}=r
+  r.labels=[]
+  scene.background=new T.Color(0x172436)
+  scene.add(new T.HemisphereLight(0xffffff,0xb3c7ff,2.1))
+  const tint=[0x27687b,0x744571,0x355682][level%3]
+  box(scene,0,-.1,0,w*2,.2,d*2,0x3a495b)
+  for(let i=1-w;i<w;i++)box(scene,i,.005,0,.016,.01,d*2,0x6a7889)
+  for(let i=1-d;i<d;i++)box(scene,0,.005,i,w*2,.01,.016,0x6a7889)
+  for(const side of [-1,1]){
+    box(scene,side*w,2,0,.1,4,d*2,tint)
+    box(scene,0,2,side*d,w*2,4,.1,tint)
+    for(let j=-d+1;j<d;j+=2){
+      box(scene,side*(w-.07),2,j,.05,2,1.7,0x91bad4,true)
+      box(scene,side*(w-.1),1.1,j,.08,.3,1.7,0x29435b)
     }
+    const x=side*w*.52
+    box(scene,x,1.2,-d+.08,2,2.4,.14,0x142138)
+    for(let j=0;j<5;j++)box(scene,x,.08+j*.14,-d+1.4-j*.24,1.8,.16,.26,0x879cb0)
+    const title=side>0?(level===count?'T  ROOF':'T  UP'):(level===1?'Y  STREET':'Y  DOWN')
+    r.labels.push(sign(scene,title,x,2.75,-d+.18,2.6,.65,side>0?'#087974':'#584596'))
+    box(scene,x,3.6,0,.17,.08,d*1.5,0xcffaff,true)
   }
-  scene.add(hero);hero.vel.set(0,0,0)
+  scene.add(hero,sky,shrine)
+  hero.position.set(0,0,Math.min(2,d*.45));hero.last=hero.position.clone()
+  hero.ground=hero.jumpHeight=hero.jumpSpeed=0;hero.vel.set(0,0,0)
+  yaw=0;hero.rotation.y=Math.PI
+  const state=b.rooms[level-1]
+  if(state.occupied&&state.hp!==0){
+    const a=makeCurse(0,-d*.48,state.kit??Math.floor(Math.random()*6),state.grade)
+    a.hp=state.hp??a.maxHp;a.next=time+1.4
+    a.floorState=state
+  }
+  say('Floor '+level+' / '+count)
+}
+function switchFloor(delta){
+  if(grab||time<lock||sky.visible||time<spin)return
+  const next=ramp.level+delta
+  if(next<1||next>ramp.count)leaveRamp(next>ramp.count)
+  else showFloor(next)
 }
 function leaveRamp(roof){
   if(!ramp)return
-  const {scene,top,entry}=ramp
-  S.add(hero)
-  hero.position.copy(roof?top:entry)
-  hero.ground=hero.position.y;hero.last=hero.position.clone()
-  hero.rotation.y=yaw+Math.PI
-  scene.traverse(o=>{
-    if(o.isMesh&&o.geometry!==cube){o.geometry.dispose();o.material.dispose()}
-  })
+  const {b,entry,outside}=ramp
+  clearRoom()
+  enemies=outside
   ramp=null
-  say(roof?'Rooftop • Space to descend':'Street level')
+  S.add(hero)
+  hero.position.copy(roof?new V(b.x,b.h,b.z):entry)
+  hero.ground=hero.position.y;hero.last=hero.position.clone()
+  hero.vel.set(0,0,0);hero.jumpSpeed=hero.jumpHeight=0
+  say(roof?'Rooftop • T to enter':'Street level')
 }
-function rampFrame(dt){
-  const a=ramp,d=Number(!!keys.KeyW)-Number(!!keys.KeyS)
-  const length=Math.hypot(a.angle*a.radius,a.b.h)
-  a.progress=T.MathUtils.clamp(a.progress+d*dt*9/length,0,1)
-  const t=a.progress*a.angle
-  hero.position.set(a.b.x+a.radius*Math.cos(t),a.b.h*a.progress,a.b.z+a.radius*Math.sin(t))
-  const back=d<0||(!d&&a.roof)
-  hero.rotation.y=-t+(back?Math.PI:0)
-  movementPose(hero,d,false)
-  const dir=heading()
-  C.position.copy(hero.position).addScaledVector(dir,-.95);C.position.y+=back?.94:.43
-  C.lookAt(hero.position.clone().addScaledVector(dir,.26).add(new V(0,.17,0)))
-  $('msg').textContent='W ↑  /  S ↓   •   '+Math.round(a.progress*100)+'%   •   T to return'
-  R.render(a.scene,C)
-  if(d>0&&a.progress>=1||d<0&&a.progress<=0)leaveRamp(d>0)
-}
+
 function jumpTick(dt){
   const h=hero
   if(grab){h.jumpHeight=h.jumpSpeed=0;return}
@@ -520,9 +530,14 @@ function populate(){
   for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
     if((i||j)&&(i+j)%2===0)spots.push([48*i,48*j])
   }
-  spots.forEach(([x,z],n)=>{
+  spots.forEach(([x,z],n)=>makeCurse(x,z,n%kits.length,4-n%4))
+}
+function makeCurse(x,z,n,grade=1+Math.floor(Math.random()*4)){
     const kit=n%kits.length,color=kits[kit][1]
-    const a=fighter(color,'Curse')
+    const a=fighter(color,'Grade '+grade)
+    if(ramp)ramp.scene.add(a)
+    a.grade=grade
+    a.hp=a.maxHp=140-20*grade
     for(const child of a.children)child.visible=child===a.tag||child===a.bar
     a.blob=new T.Group();a.add(a.blob)
     meshBall(a.blob,0,1,0,1.6,1.18,1.4,color)
@@ -533,7 +548,7 @@ function populate(){
     }
     a.position.set(x,0,z);a.kit=kit;a.slot=0;a.next=1
     enemies.push(a)
-  })
+    return a
 }
 function curseTurn(a,dt,dist,dir){
   a.blob.scale.y=1+.09*Math.sin(time*6+a.kit)
@@ -541,9 +556,9 @@ function curseTurn(a,dt,dist,dir){
   const kit=kits[a.kit],k=kit[3][a.slot],range=({p:10,r:8,f:9,d:7,s:5})[k]||3
   dir.y=0;dir.normalize()
   if(!a.cast){
-    if(dist>range*.8)a.position.addScaledVector(dir,dt*2.5)
+    if(dist>range*.8)a.position.addScaledVector(dir,dt*(3.6-.35*a.grade))
     if(dist<=range&&time>=a.next){
-      a.cast=time+.72
+      a.cast=time+.42+.1*a.grade
       say('Curse • '+kit[2].split('|')[a.slot])
       burst(a,range,kit[1])
     }
@@ -551,7 +566,7 @@ function curseTurn(a,dt,dist,dir){
   }
   a.blob.scale.y=.65
   if(time<a.cast)return
-  a.cast=null;a.next=time+2.4;a.slot=(a.slot+1)%4
+  a.cast=null;a.next=time+1.4+.3*a.grade;a.slot=(a.slot+1)%4
   effect(k)
   if(k==='d')a.vel.copy(dir).multiplyScalar(25)
   if(dist>range+.4||hero.jumpHeight>.45||counter(a)||keys.KeyF)return
@@ -561,5 +576,6 @@ function curseTurn(a,dt,dist,dir){
     const pos=a.position.clone().lerp(hero.position,.5);pos.y+=.2
     flash(pos,kit[1],new V(.15,.15,dist),.34,cube,dir)
   }else slice(hero,kit[1])
-  hurt(hero,damage,dir,power,k==='s'?.65:.2)
+  hurt(hero,Math.round(damage*(1.8-.25*a.grade)),dir,power,k==='s'?.65:.2)
 }
+
