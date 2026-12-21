@@ -4,7 +4,7 @@
 </style>
 <header><small>東京　 /　 SHIBUYA　 01</small><strong>CROSSING RUSH</strong><select id="roster" aria-label="Fighter"></select><span id="hp"></span><div id="life"></div></header>
 <aside><details open><summary>TRAINING ADMIN</summary><div id="bots"></div><button id="clear">Clear dummies</button><label><input type="checkbox" id="fast"> No cooldowns</label><label><input type="checkbox" id="free"> No stun</label><label><input type="checkbox" id="inf"> Infinite awakening</label></details></aside>
-<div id="help"><button id="shape" onclick="changeShape()" hidden>[E] Balanced</button><br>Space + move　Climb<br>WASD　Move　 /　Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　<span id="rear">Rear lock</span>　 /　Q　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
+<div id="help"><button id="shape" onclick="changeShape()" hidden>[E] Balanced</button><br>Space + move　Climb<br>WASD　Move<br>Arrow keys / Drag　Look<br>Click ×4　Combo　 /　F　Guard<br>Shift　<span id="rear">Rear lock</span>　 /　Q　Dash　 /　G　Awaken<br>1 – 4　Skills　 /　R　Respawn</div>
 <footer><div id="msg"></div><button id="power"></button><div id="moves"></div></footer>
 <script src="audio.js"></script><script src="three.min.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,170),R=new T.WebGLRenderer({antialias:true})
@@ -60,7 +60,7 @@ function remove(a){S.remove(a);if(a.tag){a.tag.material.map.dispose();a.tag.mate
 for(let m of ['Idle','Attack','Block','Dodge','Counter','Immortal']){let b=document.createElement('button');b.textContent='+  '+m;b.onclick=()=>spawn(m);$('bots').append(b)}
 $('clear').onclick=()=>{enemies.forEach(remove);enemies=[]}
 kits.forEach(([name],i)=>$('roster').add(new Option(name,i)))
-function reset(){step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false;equip()}
+function reset(){step=chainUntil=templeUntil=0;shrine.visible=false;impacts.length=0;remove(hero);id=+$('roster').value;hero=fighter(kits[id][1]);hero.position.z=5;hero.rotation.y=Math.PI;cameraPitch=Math.atan2(4.4,9);yaw=stage=meter=duration=domain=lock=dash=0;cd=[];sky.visible=false;equip()}
 $('roster').onchange=reset
 function say(s){$('msg').textContent=s;notice=time+1.5}
 function awaken(){if(stage>=(id===3?2:1))return;if(meter<100&&!$('inf').checked)return say('Land hits to charge awakening')
@@ -252,7 +252,7 @@ if(k==='k'||k==='j'){combo(a,k,d,n);continue} hurt(a,n,d,k==='o'?29:k==='x'?22:k
 if(k==='h')hero.hp=Math.min(100,hero.hp+12)
 }}
 for(let i=0;i<4;i++){let b=document.createElement('button');b.onclick=()=>skill(i);$('moves').append(b)}
-onkeydown=e=>{if(e.target.tagName==='SELECT'&&e.key.startsWith('Arrow'))return
+onkeydown=e=>{if(e.code.startsWith('Arrow')){if(e.target.matches('select,input'))return;e.preventDefault()}
 keys[e.code]=true;if(e.repeat)return
 if(/^Digit[1-4]$/.test(e.code))skill(+e.key-1)
 if(e.code==='KeyG')superKey();if(e.code==='KeyE'&&id===3)changeShape();if(e.code==='Space')e.preventDefault()
@@ -263,13 +263,22 @@ let drag=0
 R.domElement.onpointerdown=e=>{drag=1;R.domElement.setPointerCapture(e.pointerId)}
 R.domElement.onpointermove=e=>{if(drag){drag+=Math.abs(e.movementX);yaw-=e.movementX*.006;if(time>=lock)hero.rotation.y=yaw+Math.PI}}
 R.domElement.onpointerup=()=>{if(drag<6)skill(-1);drag=0}
+let cameraPitch=Math.atan2(4.4,9)
+function rotateCamera(dt){
+  const horizontal=Number(!!keys.ArrowLeft)-Number(!!keys.ArrowRight)
+  const vertical=Number(!!keys.ArrowUp)-Number(!!keys.ArrowDown)
+  const speed=dt/Math.max(1,Math.hypot(horizontal,vertical))
+  yaw+=horizontal*speed*2.4
+  cameraPitch=T.MathUtils.clamp(cameraPitch-vertical*speed*1.55,-1.25,1.38)
+  if(horizontal&&time>=lock)hero.rotation.y=yaw+Math.PI
+}
 let clock=new T.Clock()
 function frame(){
 let dt=Math.min(.05,clock.getDelta());time+=dt
 shrine.visible=time<templeUntil;animateCombat();if(time>notice)$('msg').textContent=''
 if(stage&&!$('inf').checked&&(duration-=dt)<=0){stage=meter=0;cd=[]}
 if(time>=domain)sky.visible=false;else if(time>notice)document.getElementById("msg").textContent=room+'  •  '+Math.ceil(domain-time)+'s'
-let f=forward(),move=f.clone().multiplyScalar((keys.KeyW||0)-(keys.KeyS||0)).addScaledVector(new V(-f.z,0,f.x),(keys.KeyD||0)-(keys.KeyA||0)).normalize()
+rotateCamera(dt);let f=forward(),move=f.clone().multiplyScalar((keys.KeyW||0)-(keys.KeyS||0)).addScaledVector(new V(-f.z,0,f.x),(keys.KeyD||0)-(keys.KeyA||0)).normalize()
 if(move.length()&&($('free').checked||hero.stun<=time)){hero.position.addScaledVector(move,dt*(time<spin?18:id===3&&form===3?13:stage?10:7));if(!rear&&lock<time)hero.rotation.y=Math.atan2(move.x,move.z)}
 for(let a of [hero,...enemies]){
 let player=a===hero,walk=player&&move.length(),guard=player?keys.KeyF:a.mode==='Block'
@@ -294,7 +303,11 @@ if(player&&u)pose(a,u);else if(player&&a.heading!==undefined){a.rotation.y=a.hea
 if(!hero.hp){reset();say('Respawned')}
 for(let x of [...fx]){let u=(time-x.start)*3;x.b.scale.setScalar(.1+x.size*u);x.b.material.opacity=1-u;if(u>=1){S.remove(x.b);x.b.material.dispose();fx.splice(fx.indexOf(x),1)}}
 if(rear){hero.rotation.y=yaw+Math.PI;if(hero.heading!==undefined)hero.heading=hero.rotation.y}updateExtra(dt);let look=hero.position.clone();look.y+=1.2
-C.position.copy(look).addScaledVector(f,-9);C.position.y=hero.position.y+5.6;if(time<cinema){C.position.copy(look).addScaledVector(new V(f.z,.35,-f.x),5);look.addScaledVector(f,.8)}
+const cameraArm=Math.hypot(9,4.4)
+C.position.copy(look).addScaledVector(f,-cameraArm*Math.cos(cameraPitch))
+const desiredHeight=look.y+cameraArm*Math.sin(cameraPitch)
+C.position.y=Math.max((hero.ground||0)+.25,desiredHeight)
+look.y+=C.position.y-desiredHeight;if(time<cinema){C.position.copy(look).addScaledVector(new V(f.z,.35,-f.x),5);look.addScaledVector(f,.8)}
 if(sky.visible){C.position.sub(center).clampLength(0,12.3).add(center);look.addScaledVector(f,2)}
 avoidWalls(look);C.lookAt(look);if(room!=='Casino')sky.rotation.y+=dt*.05
 $('hp').textContent=hero.hp+' / 100 HP';$('life').style.width=hero.hp+'%'
@@ -305,6 +318,7 @@ Array.from($('moves').children).forEach((b,i)=>{let t=time>=gamble&&!$('fast').c
 extraUI();R.render(S,C);requestAnimationFrame(frame)}
 </script><script src="expansion.js"></script><script>reset();spawn('Idle');spawn('Idle');spawn('Idle');frame()
 </script></html>
+
 
 
 
