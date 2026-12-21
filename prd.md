@@ -43,3 +43,8 @@ Make the buldings have rising slopes that are on the inside so you can climb the
 When you press space you jump
 around the map there will be things known as curses that use the movesets and you have to fight them
 the curses should look like blobs
+make the characters bigger by 5x
+make the interior of the buldings have floors instead of one giant slope
+make the moves smaller by 5x
+make the curses have a chance of spawning inside the buildings
+make the curses have grades from 1 to 4 with 4 being the weakest and 1 being the strongest
