@@ -112,7 +112,7 @@ function counter(a){
     say(id===4?'Rebuttal':'Time fracture')
     later(.28,()=>hero.position.copy(a.position).addScaledVector(dir,1.2))
   }
-  later(delay,()=>{strike=time+.24;slice(a);hit(a,final?100:id===4?14:38,26)})
+  later(delay,()=>{strike=time+.24;slice(a);hit(a,final?100:id===4?14:100,26)})
   return true
 }
 const casino=new T.Group();sky.add(casino)
@@ -232,7 +232,7 @@ function extraSkill(i){
 
 function terrain(a,dt){
   const p=a.position
-  p.x=T.MathUtils.clamp(p.x,-47,47);p.z=T.MathUtils.clamp(p.z,-47,47)
+  p.x=T.MathUtils.clamp(p.x,-edge,edge);p.z=T.MathUtils.clamp(p.z,-edge,edge)
   if(sky.visible)return
   let height=0
   const prev=a.last||p
@@ -292,3 +292,71 @@ function avoidWalls(look){
     }
   }
 }
+
+const edge=Math.sqrt(2000000)*.3048/2
+const panels=document.createElement('button')
+panels.style.cssText='position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:5'
+panels.textContent='Hide panels'
+document.body.append(panels)
+panels.onclick=()=>{
+  const hide=!audioUI.hidden
+  for(const panel of [audioUI,document.querySelector('aside'),$('help')])panel.hidden=hide
+  panels.textContent=hide?'Show panels':'Hide panels'
+  panels.blur()
+}
+const parts=[]
+function tile(x,y,z,w,h,d,color){parts.push([x,y,z,w,h,d,color])}
+tile(0,-.32,0,2*edge,.6,2*edge,0x282a43)
+for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+  const x=i*48,z=j*48
+  if(!i&&!j)continue
+  for(let k=-20;k<=20;k+=8){
+    tile(x+k,.01,z,.16,.018,3,0xffcd68)
+    tile(x,.01,z+k,3,.018,.16,0xffcd68)
+  }
+  for(const dx of [-12,12])for(const dz of [-12,12]){
+    const a=x+dx,b=z+dz
+    if(Math.max(Math.abs(a),Math.abs(b))<42)continue
+    const park=Math.abs(i+j*3+Math.sign(dx)+Math.sign(dz))%4===0
+    tile(a,.02,b,15,.04,15,park?0x247353:0x60627b)
+    if(park){
+      for(let n=-1;n<=1;n++){
+        const tx=a+n*5,tz=b+Math.cos(n*3)*4
+        tile(tx,1.6,tz,.62,3.2,.62,0x6b3928)
+        tile(tx,3.6,tz,3.7,2.6,3.7,0x168458)
+        tile(tx,5.3,tz,2.7,1.8,2.7,0x49b076)
+      }
+    }else{
+      const h=9+Math.floor(Math.random()*7)*4
+      blocks.push({x:a,z:b,w:6.4,d:6.4,h})
+      tile(a,h/2,b,12,h,12,0x242747)
+      tile(a,h-.2,b,12.1,.28,12.1,0x7999dc)
+      for(let y=3;y<h-1;y+=4)for(let side of [-1,1]){
+        const tint=Math.random()<.4?0xffb86d:0x5586c9
+        tile(a,y,b+side*6,9,1.1,.08,tint)
+        tile(a+side*6,y,b,.08,1.1,9,tint)
+      }
+    }
+  }
+}
+const city=new T.InstancedMesh(cube,new T.MeshStandardMaterial(),parts.length)
+parts.forEach(([x,y,z,w,h,d,c],i)=>{
+  city.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z))
+  city.setColorAt(i,new T.Color(c))
+})
+S.add(city)
+function movementPose(a,walk,u){
+  if(u)return
+  const climb=a===hero&&keys.Space&&walk&&a.position.y>0
+  const phase=time*(climb?9:12)
+  for(let j=0;j<4;j++){
+    const limb=a.parts[j],arm=j%2===0,side=j<2?1:-1
+    if(arm&&a===hero&&keys.KeyF)continue
+    if(climb)limb.rotation.x=(arm?-2.5:-.6)+Math.cos(phase)*side*(arm?.58:-.68)
+    else if(walk)limb.rotation.x=Math.sin(phase)*side*(arm?.73:-.91)-(arm?.24:0)
+    else if(arm)limb.rotation.x=-.33+.07*Math.sin(time*3)
+    limb.rotation.z=arm?side*(.13+.045*Math.sin(time*3)):0
+  }
+  a.rotation.z=walk?.055*Math.sin(phase):.015*Math.sin(time*2)
+}
+
