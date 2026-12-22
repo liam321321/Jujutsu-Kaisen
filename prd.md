@@ -48,3 +48,6 @@ make the interior of the buldings have floors instead of one giant slope
 make the moves smaller by 5x
 make the curses have a chance of spawning inside the buildings
 make the curses have grades from 1 to 4 with 4 being the weakest and 1 being the strongest
+Respawn the curses after you kill them
+add cars that drive on the street and when they pass by they honk at you
+in the buildings instead of having the doors make it a slope that is on a side of the building that lets you walk on it instead of pressing t or y
